@@ -1,5 +1,7 @@
 //! `handforge author …`: tools for curriculum authors.
 
+mod plan;
+
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
@@ -11,6 +13,8 @@ use handforge_core::model::Status;
 
 use crate::cli::{AuthorCommand, BundleArgs, LintArgs, NewArgs, RenderArgs};
 use crate::exit::{refused, usage};
+use handforge_content::lint::HARNESS_KINDS;
+use handforge_harness::SUPPORTED_HARNESS_KINDS;
 
 pub fn run(cmd: AuthorCommand) -> Result<ExitCode> {
     match cmd {
@@ -18,6 +22,8 @@ pub fn run(cmd: AuthorCommand) -> Result<ExitCode> {
         AuthorCommand::New(args) => new(args),
         AuthorCommand::Bundle(args) => bundle(args),
         AuthorCommand::Render(args) => render(args),
+        AuthorCommand::Capabilities(args) => capabilities(args.json),
+        AuthorCommand::Plan(args) => plan::run(args),
     }
 }
 
@@ -276,6 +282,33 @@ fn render(args: RenderArgs) -> Result<ExitCode> {
     );
     if failed > 0 || (args.deny_warnings && warned > 0) {
         return Ok(ExitCode::from(crate::exit::FAILED));
+    }
+    Ok(ExitCode::SUCCESS)
+}
+
+/// `handforge author capabilities`: the harness kinds this CLI can run, and the
+/// known kinds it can't run yet.
+fn capabilities(json: bool) -> Result<ExitCode> {
+    let unsupported: Vec<&str> = HARNESS_KINDS
+        .iter()
+        .copied()
+        .filter(|k| !SUPPORTED_HARNESS_KINDS.contains(k))
+        .collect();
+    if json {
+        let doc = serde_json::json!({
+            "handforge_version": env!("CARGO_PKG_VERSION"),
+            "supported": SUPPORTED_HARNESS_KINDS,
+            "unsupported": unsupported,
+        });
+        println!("{}", serde_json::to_string_pretty(&doc)?);
+    } else {
+        println!(
+            "supported harness kinds: {}",
+            SUPPORTED_HARNESS_KINDS.join(", ")
+        );
+        if !unsupported.is_empty() {
+            println!("not supported yet: {}", unsupported.join(", "));
+        }
     }
     Ok(ExitCode::SUCCESS)
 }

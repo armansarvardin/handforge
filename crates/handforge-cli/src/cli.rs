@@ -475,6 +475,39 @@ pub enum AuthorCommand {
     Bundle(BundleArgs),
     /// Render the brief and guide PDFs of ready challenges with `typst`.
     Render(RenderArgs),
+    /// List the check-harness kinds this handforge can run.
+    Capabilities(JsonArgs),
+    /// Compute which planned challenges the content pipeline writes next.
+    Plan(PlanArgs),
+}
+
+#[derive(Debug, Args)]
+pub struct PlanArgs {
+    /// The pipeline configuration.
+    #[arg(long, value_name = "FILE", default_value = "curriculum/pipeline.toml")]
+    pub config: PathBuf,
+    /// Plan a maintainer's manual run (ignores `enabled = false`).
+    #[arg(long)]
+    pub manual: bool,
+    /// Manual run: write this challenge (it must be the next planned one).
+    #[arg(long, value_name = "ID")]
+    pub id: Option<String>,
+    /// Manual run: write this many challenges, ignoring the target.
+    #[arg(long, value_name = "N")]
+    pub count: Option<u32>,
+    /// Plan as of this date (YYYY-MM-DD, UTC) instead of today.
+    #[arg(long, value_name = "DATE")]
+    pub today: Option<String>,
+    /// Print JSON.
+    #[arg(long)]
+    pub json: bool,
+}
+
+#[derive(Debug, Args)]
+pub struct JsonArgs {
+    /// Print JSON.
+    #[arg(long)]
+    pub json: bool,
 }
 
 #[derive(Debug, Args)]

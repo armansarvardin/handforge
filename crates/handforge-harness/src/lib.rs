@@ -15,6 +15,12 @@
 //! - [`install_interrupt_handler`] (or [`interrupt`] from the caller's own
 //!   handler) terminates every process the harness started on Ctrl-C.
 
+/// The check-harness kinds this harness can run: `cli` cases and `tcp` and
+/// `http` server steps. A manifest's `harness` list names the kinds it needs;
+/// `handforge author capabilities` prints this list, and the authoring plan
+/// stops at the first challenge that needs a kind missing from it.
+pub const SUPPORTED_HARNESS_KINDS: &[&str] = &["cli", "tcp", "http"];
+
 mod bench;
 mod build;
 pub mod dsl;

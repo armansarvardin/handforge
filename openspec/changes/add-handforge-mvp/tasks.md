@@ -121,8 +121,8 @@
 
 ## 13. Authoring skill and gates without AI
 
-- [ ] 13.1 Add the `harness` field (check-harness kinds needed) to manifests and catalog entries, lint unknown kinds, and implement `handforge author capabilities` to list the kinds this CLI supports. Verify with lint fixtures, and check that weeks 12, 20 and 43 declare `udp`, `browser` and `sim` respectively.
-- [ ] 13.2 Implement `curriculum/pipeline.toml` parsing and validation, and `handforge author plan [--json]`: the target formula, track order, `max_per_run`, the manual-run override and the stop at a missing harness. It is pure and lives in `handforge-content`. Verify with unit tests for the scheduled-run, manual-run, on-target, behind-target, pipeline-disabled, invalid-configuration and UDP-harness-missing scenarios.
+- [x] 13.1 Add the `harness` field (check-harness kinds needed) to manifests and catalog entries, lint unknown kinds, and implement `handforge author capabilities` to list the kinds this CLI supports. Verify with lint fixtures, and check that weeks 12, 20 and 43 declare `udp`, `browser` and `sim` respectively.
+- [x] 13.2 Implement `curriculum/pipeline.toml` parsing and validation, and `handforge author plan [--json]`: the target formula, track order, `max_per_run`, the manual-run override and the stop at a missing harness. It is pure and lives in `handforge-content`. Verify with unit tests for the scheduled-run, manual-run, on-target, behind-target, pipeline-disabled, invalid-configuration and UDP-harness-missing scenarios.
 - [ ] 13.3 Implement `handforge author gate [--base <ref>] [--local] [--json]`, which runs:
   - the scope check: allowed paths, catalog-fixed fields, and no reference-solution files
   - lint at `ready`

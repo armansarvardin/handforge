@@ -1,0 +1,34 @@
+# The content pipeline's configuration (docs/content-pipeline.md).
+# `handforge author plan` reads this file; invalid values fail the run before
+# any AI is invoked. Authoring pull requests may not change it.
+schema = 1
+
+# Scheduled runs write nothing while this is false. Manual runs still work.
+enabled = true
+
+# The track under curriculum/ that the pipeline writes.
+track = "systems"
+
+# The learner's first week. The current week is
+# floor(days since schedule_start / 7) + 1.
+schedule_start = 2026-12-21
+
+# Keep this many weeks of ready content ahead of the current week.
+lead_weeks = 6
+
+# Write at most this many challenges per run.
+max_per_run = 2
+
+# The authoring model and effort. The review uses `review_model`
+# (default: the same model).
+model = "claude-opus-5-5"
+effort = "high"
+
+# Write, gate and review rounds per challenge and run.
+max_attempts = 3
+
+# Agent turns per authoring or review invocation.
+max_turns = 150
+
+# Stop invoking AI once a run has spent this much (US dollars).
+max_cost_usd = 25.0

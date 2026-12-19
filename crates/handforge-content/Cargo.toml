@@ -15,6 +15,7 @@ workspace = true
 flate2 = "1.1.11"
 handforge-core = { version = "0.1.0", path = "../handforge-core" }
 handforge-harness = { version = "0.1.0", path = "../handforge-harness" }
+jiff = { version = "1.1.1", features = ["serde"] }
 oxc_allocator = "0.96.0"
 oxc_ast = "0.96.0"
 oxc_ast_visit = "0.96.0"

@@ -275,3 +275,112 @@ fn render_builds_brief_and_guide_pdfs_of_ready_challenges() {
         .code(1)
         .stderr(predicate::str::contains("only ready challenges get PDFs"));
 }
+
+#[test]
+fn capabilities_lists_supported_harness_kinds() {
+    handforge()
+        .args(["author", "capabilities"])
+        .assert()
+        .success()
+        .stdout(predicate::str::contains(
+            "supported harness kinds: cli, tcp, http",
+        ))
+        .stdout(predicate::str::contains(
+            "not supported yet: udp, browser, sim",
+        ));
+    let out = handforge()
+        .args(["author", "capabilities", "--json"])
+        .output()
+        .unwrap();
+    let v: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    assert_eq!(v["supported"], serde_json::json!(["cli", "tcp", "http"]));
+}
+
+/// `<tmp>/curriculum/{pipeline.toml, clean-track/}`.
+fn pipeline_copy(config: &str) -> tempfile::TempDir {
+    let t = tempfile::tempdir().unwrap();
+    let cur = t.path().join("curriculum");
+    copy_dir(Path::new(CLEAN), &cur.join("clean-track"));
+    fs::write(
+        cur.join("pipeline.toml"),
+        format!("track = \"clean-track\"\nschedule_start = 2027-01-04\n{config}"),
+    )
+    .unwrap();
+    t
+}
+
+#[test]
+fn plan_lists_the_next_planned_challenges() {
+    let t = pipeline_copy("");
+    handforge()
+        .current_dir(t.path())
+        .args(["author", "plan", "--today", "2027-01-04"])
+        .assert()
+        .success()
+        .stdout(predicate::str::contains(
+            "week 1 of the schedule (started 2027-01-04); target 2 ready challenges, 1 ready",
+        ))
+        .stdout(predicate::str::contains(
+            "plan (schedule): toy-two (week 2)",
+        ));
+    let out = handforge()
+        .current_dir(t.path())
+        .args(["author", "plan", "--today", "2027-01-04", "--json"])
+        .output()
+        .unwrap();
+    assert!(out.status.success());
+    let v: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    assert_eq!(v["plan"]["challenges"][0]["id"], "toy-two");
+    assert_eq!(v["plan"]["challenges"][0]["branch"], "content/toy-two");
+    assert_eq!(v["config"]["model"], "claude-opus-5-5");
+}
+
+#[test]
+fn plan_stops_at_a_missing_harness_kind() {
+    let t = pipeline_copy("");
+    let m = t
+        .path()
+        .join("curriculum/clean-track/challenges/toy-two/challenge.toml");
+    let text = fs::read_to_string(&m).unwrap();
+    fs::write(
+        &m,
+        text.replace("summary =", "harness = [\"udp\"]\nsummary ="),
+    )
+    .unwrap();
+    let out = handforge()
+        .current_dir(t.path())
+        .args(["author", "plan", "--today", "2027-01-04", "--json"])
+        .output()
+        .unwrap();
+    let v: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    assert_eq!(v["plan"]["challenges"], serde_json::json!([]));
+    assert_eq!(v["plan"]["stop"]["kind"], "harness");
+    assert_eq!(
+        v["plan"]["stop"]["issue_title"],
+        "Content pipeline blocked: harness kind `udp` needed for week 2"
+    );
+}
+
+#[test]
+fn plan_refuses_invalid_configuration_and_skips_when_disabled() {
+    let t = pipeline_copy("lead_weeks = -1\n");
+    handforge()
+        .current_dir(t.path())
+        .args(["author", "plan"])
+        .assert()
+        .code(1)
+        .stderr(predicate::str::contains("`lead_weeks`"));
+    let t = pipeline_copy("enabled = false\n");
+    handforge()
+        .current_dir(t.path())
+        .args(["author", "plan"])
+        .assert()
+        .success()
+        .stdout(predicate::str::contains("the pipeline is disabled"));
+    handforge()
+        .current_dir(t.path())
+        .args(["author", "plan", "--manual", "--today", "2027-01-04"])
+        .assert()
+        .success()
+        .stdout(predicate::str::contains("plan (manual): toy-two (week 2)"));
+}
