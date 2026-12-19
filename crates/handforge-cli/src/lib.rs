@@ -9,6 +9,7 @@ pub mod cli;
 pub mod clock;
 pub mod commands;
 pub mod content;
+pub mod docs;
 pub mod exit;
 pub mod git;
 pub mod guard;
@@ -42,6 +43,9 @@ pub fn run() -> ExitCode {
         Some(Command::Pause(a)) => commands::schedule::pause(&g, a),
         Some(Command::Resume) => commands::schedule::resume(&g),
         Some(Command::Update(a)) => commands::update::run(&g, a),
+        Some(Command::Open(a)) => commands::open::run(&g, a),
+        Some(Command::Hint(a)) => commands::hint::run(&g, a),
+        Some(Command::Roadmap(a)) => commands::roadmap::run(&g, a),
         Some(Command::Author(cmd)) => author::run(cmd),
     };
     match result {

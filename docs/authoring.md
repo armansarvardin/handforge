@@ -10,7 +10,10 @@ Learners solve challenges by hand. Content may explain, illustrate and specify, 
 $ handforge author new consistent-hashing     # scaffold a draft challenge with TODO placeholders
 $ handforge author lint curriculum/systems    # lint the whole track
 $ handforge author lint curriculum/systems --json
+$ handforge author render curriculum/systems  # brief.pdf and guide.pdf for each ready challenge (needs typst)
 ```
+
+`author render` writes `brief.pdf` and `guide.pdf` next to the Markdown of every ready challenge (or of the one challenge directory you pass), using `templates/typst/challenge.typ`. Hints and the review are never rendered to PDF. The PDFs are not committed: the content release workflow renders them before it builds the bundle. Pass `--out <dir>` to write them elsewhere, and `--deny-warnings` to fail on Typst warnings. Install [typst](https://github.com/typst/typst#installation) 0.15 or later.
 
 `author lint` prints one finding per line in the form `rule path:line message`, then a summary. It exits with code 0 when there are no errors (warnings are allowed), 1 when there is at least one error, and 2 on usage errors such as a path that is not a track.
 

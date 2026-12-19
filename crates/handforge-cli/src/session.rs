@@ -147,6 +147,61 @@ impl Session {
             .map(|c| c.id.clone())
     }
 
+    /// The refusal for a challenge that is not unlocked: its projected unlock
+    /// date, or how to unlock it as a bonus. Shows nothing of its content.
+    pub fn locked(&self, id: &str) -> anyhow::Error {
+        let s = self;
+        let (Ok(cfg), entries, st) = (s.release_config(), s.entries(), s.state()) else {
+            return refused(format!("`{id}` is locked"));
+        };
+        if let Some(p) = release::projections(&cfg, &entries, &st, s.now)
+            .into_iter()
+            .find(|p| p.challenge == id)
+        {
+            return refused(format!(
+                "`{id}` is locked; it is projected to unlock on {}. `handforge next --early` pulls the next challenge forward",
+                s.format_local(p.at)
+            ));
+        }
+        if st.bonus(&entries).iter().any(|e| e.id == id) {
+            return refused(format!(
+                "`{id}` is locked; unlock it as a bonus with `handforge next --bonus {id}`"
+            ));
+        }
+        refused(format!("`{id}` is locked"))
+    }
+
+    /// The challenge a reading command works on: the one named, the current
+    /// directory's, or the oldest active one. Unknown and locked challenges
+    /// are refused without showing any of their content.
+    pub fn unlocked_challenge(&self, explicit: Option<&str>) -> Result<String> {
+        let p = self.progress();
+        let id = match explicit {
+            Some(id) => id.to_string(),
+            None => match self.current_challenge() {
+                Some(id) => id,
+                None => match p.active().first() {
+                    Some(c) => c.id.clone(),
+                    None => {
+                        return Err(refused(format!(
+                            "no challenge is active; {}",
+                            crate::commands::schedule::describe_next(self)?
+                        )));
+                    }
+                },
+            },
+        };
+        if p.get(&id).is_some() {
+            return Ok(id);
+        }
+        if self.content.get(&id).is_none() {
+            return Err(usage(format!(
+                "unknown challenge `{id}`; `handforge roadmap` lists the track"
+            )));
+        }
+        Err(self.locked(&id))
+    }
+
     pub fn format_local(&self, t: Timestamp) -> String {
         self.schedule()
             .map_or_else(|_| t.to_string(), |s| s.format_local(t))

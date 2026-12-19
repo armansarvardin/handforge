@@ -203,3 +203,75 @@ fn new_challenge_lints_with_warnings_only() {
         .assert()
         .code(2);
 }
+
+/// A `PATH` with `typst` on it, if one can be found (CI installs it).
+fn typst_path() -> Option<std::ffi::OsString> {
+    let path = std::env::var_os("PATH")?;
+    if std::env::split_paths(&path).any(|d| d.join("typst").is_file()) {
+        return Some(path);
+    }
+    let local = Path::new("/tmp/hf-typst/root/bin");
+    if local.join("typst").is_file() {
+        let mut dirs: Vec<_> = std::env::split_paths(&path).collect();
+        dirs.push(local.to_path_buf());
+        return std::env::join_paths(dirs).ok();
+    }
+    None
+}
+
+#[test]
+fn render_without_typst_explains_and_fails() {
+    let t = clean_copy();
+    let empty = t.path().join("empty-path");
+    fs::create_dir_all(&empty).unwrap();
+    handforge()
+        .current_dir(t.path())
+        .env("PATH", &empty)
+        .args(["author", "render", "."])
+        .assert()
+        .code(1)
+        .stderr(predicate::str::contains("typst"));
+    assert!(!t.path().join("challenges/toy-kv/brief.pdf").exists());
+}
+
+#[test]
+fn render_builds_brief_and_guide_pdfs_of_ready_challenges() {
+    let Some(path) = typst_path() else {
+        eprintln!("skipped: typst is not installed");
+        return;
+    };
+    let t = clean_copy();
+    handforge()
+        .current_dir(t.path())
+        .env("PATH", &path)
+        .args(["author", "render", ".", "--deny-warnings"])
+        .assert()
+        .success()
+        .stdout(predicate::str::contains(
+            "rendered 2 PDFs: 0 failed, 0 with warnings",
+        ));
+    for doc in ["brief", "guide"] {
+        let pdf = fs::read(t.path().join(format!("challenges/toy-kv/{doc}.pdf"))).unwrap();
+        assert!(pdf.starts_with(b"%PDF"), "{doc}.pdf is not a PDF");
+    }
+    // Planned challenges get no PDFs.
+    assert!(!t.path().join("challenges/toy-two/brief.pdf").exists());
+
+    // `--out` and a single challenge directory.
+    let out = t.path().join("pdfs");
+    handforge()
+        .current_dir(t.path())
+        .env("PATH", &path)
+        .args(["author", "render", "challenges/toy-kv", "--out"])
+        .arg(&out)
+        .assert()
+        .success();
+    assert!(out.join("toy-kv/guide.pdf").is_file());
+    handforge()
+        .current_dir(t.path())
+        .env("PATH", &path)
+        .args(["author", "render", "challenges/toy-two"])
+        .assert()
+        .code(1)
+        .stderr(predicate::str::contains("only ready challenges get PDFs"));
+}

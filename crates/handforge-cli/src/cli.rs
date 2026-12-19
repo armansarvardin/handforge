@@ -2,7 +2,7 @@
 
 use std::path::PathBuf;
 
-use clap::{Args, Parser, Subcommand};
+use clap::{Args, Parser, Subcommand, ValueEnum};
 
 /// One hand-written systems challenge every week.
 #[derive(Debug, Parser)]
@@ -45,6 +45,12 @@ pub enum Command {
     Resume,
     /// Install the newest compatible content release.
     Update(UpdateArgs),
+    /// Read a challenge's brief, guide or review.
+    Open(OpenArgs),
+    /// Reveal the next hint for a milestone, after you confirm.
+    Hint(HintArgs),
+    /// Show the whole track by tier, with projected release dates.
+    Roadmap(RoadmapArgs),
     /// Tools for curriculum authors.
     #[command(subcommand)]
     Author(AuthorCommand),
@@ -142,6 +148,81 @@ pub struct UpdateArgs {
     pub rollback: bool,
 }
 
+/// A challenge document.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum)]
+pub enum DocKind {
+    Brief,
+    Guide,
+    Review,
+}
+
+impl DocKind {
+    pub fn name(self) -> &'static str {
+        match self {
+            DocKind::Brief => "brief",
+            DocKind::Guide => "guide",
+            DocKind::Review => "review",
+        }
+    }
+
+    pub fn title(self) -> &'static str {
+        match self {
+            DocKind::Brief => "Brief",
+            DocKind::Guide => "Guide",
+            DocKind::Review => "Review",
+        }
+    }
+}
+
+/// How `open` shows a document.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum)]
+pub enum ViewerArg {
+    /// Styled text in the terminal, through `$PAGER`.
+    Terminal,
+    /// A self-contained HTML page in the default browser.
+    Html,
+    /// The PDF in the default PDF viewer.
+    Pdf,
+    /// The Markdown source in `$VISUAL` or `$EDITOR`.
+    Markdown,
+}
+
+#[derive(Debug, Args)]
+pub struct OpenArgs {
+    /// Which document (default: the brief).
+    #[arg(value_enum)]
+    pub doc: Option<DocKind>,
+    /// Challenge id (default: the current directory's challenge, else the oldest active one).
+    #[arg(long, value_name = "ID")]
+    pub challenge: Option<String>,
+    /// Viewer (default: `viewer` in handforge.toml).
+    #[arg(long, value_enum)]
+    pub viewer: Option<ViewerArg>,
+}
+
+#[derive(Debug, Args)]
+pub struct HintArgs {
+    /// Milestone id (default: the first milestone you have not passed).
+    #[arg(long, value_name = "ID")]
+    pub milestone: Option<String>,
+    /// Challenge id (default: the current directory's challenge, else the oldest active one).
+    #[arg(long, value_name = "ID")]
+    pub challenge: Option<String>,
+    /// Show the hints you have already revealed, without revealing a new one.
+    #[arg(long)]
+    pub list: bool,
+    /// Do not ask for confirmation.
+    #[arg(long, short = 'y')]
+    pub yes: bool,
+}
+
+#[derive(Debug, Args)]
+pub struct RoadmapArgs {
+    /// Print machine-readable JSON.
+    #[arg(long)]
+    pub json: bool,
+}
+
 #[derive(Debug, Args)]
 pub struct PauseArgs {
     /// Pause for this many weeks.
@@ -160,6 +241,22 @@ pub enum AuthorCommand {
     New(NewArgs),
     /// Lint the content and build the release bundle and its index.
     Bundle(BundleArgs),
+    /// Render the brief and guide PDFs of ready challenges with `typst`.
+    Render(RenderArgs),
+}
+
+#[derive(Debug, Args)]
+pub struct RenderArgs {
+    /// Track directory (containing track.toml) or a challenge directory.
+    /// Defaults like `author lint`.
+    pub path: Option<PathBuf>,
+    /// Write the PDFs here (as `<id>/brief.pdf`, `<id>/guide.pdf`) instead of
+    /// into each challenge directory.
+    #[arg(long, value_name = "DIR")]
+    pub out: Option<PathBuf>,
+    /// Treat Typst warnings as errors.
+    #[arg(long)]
+    pub deny_warnings: bool,
 }
 
 #[derive(Debug, Args)]

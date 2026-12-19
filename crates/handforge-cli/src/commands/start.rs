@@ -15,7 +15,6 @@ use handforge_core::config::GuardLevel;
 use handforge_core::events::EventKind;
 use handforge_core::ports::Vcs;
 use handforge_core::progress::Progress;
-use handforge_core::release;
 
 use crate::cli::{Global, StartArgs};
 use crate::exit::{refused, usage};
@@ -51,7 +50,7 @@ pub fn run(g: &Global, a: StartArgs) -> Result<ExitCode> {
     let languages: Vec<String> = ch.manifest.languages.keys().cloned().collect();
 
     let Some(cp) = progress.get(&id) else {
-        return Err(locked(&s, &id));
+        return Err(s.locked(&id));
     };
     if cp.skipped {
         return Err(refused(format!(
@@ -247,27 +246,6 @@ fn pick(s: &Session, p: &Progress, a: &StartArgs) -> Result<String> {
             started.join(", ")
         )))
     }
-}
-
-fn locked(s: &Session, id: &str) -> anyhow::Error {
-    let (Ok(cfg), entries, st) = (s.release_config(), s.entries(), s.state()) else {
-        return refused(format!("`{id}` is locked"));
-    };
-    if let Some(p) = release::projections(&cfg, &entries, &st, s.now)
-        .into_iter()
-        .find(|p| p.challenge == id)
-    {
-        return refused(format!(
-            "`{id}` is locked; it is projected to unlock on {}. `handforge next --early` pulls the next challenge forward",
-            s.format_local(p.at)
-        ));
-    }
-    if st.bonus(&entries).iter().any(|e| e.id == id) {
-        return refused(format!(
-            "`{id}` is locked; unlock it as a bonus with `handforge next --bonus {id}`"
-        ));
-    }
-    refused(format!("`{id}` is locked"))
 }
 
 /// True if the installed content has newer managed documents than the copy in

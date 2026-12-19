@@ -48,13 +48,13 @@
 
 ## 6. Challenge reader
 
-- [ ] 6.1 Parse Markdown once (with GFM extensions and GitHub alert callouts) into a shared document model. Verify with unit tests over sample documents.
-- [ ] 6.2 Implement the terminal renderer: ANSI styling, `syntect` highlighting, paging through `$PAGER`, `NO_COLOR`, figure captions with absolute SVG paths, and inline text figures. Verify with `insta` snapshots and the figure-in-terminal scenario.
-- [ ] 6.3 Implement the HTML renderer: a single file with inlined SVG, an embedded theme, a print stylesheet, and nothing loaded from the network. Verify with snapshots and a test asserting there are no remote `src` or `href` references to scripts, styles, fonts or images.
-- [ ] 6.4 Implement the Markdown-to-Typst converter, `templates/typst/challenge.typ` (cover, header, callouts) and `handforge author render`. Verify with snapshots of the Typst output and by compiling a PDF in CI with `typst`.
-- [ ] 6.5 Implement `handforge open` with the viewer choice, PDF fallback messages and spoiler protection for locked challenges. Verify with integration tests for the default open, viewer override, PDF missing and locked challenge scenarios.
-- [ ] 6.6 Implement `handforge hint` (confirmation, progressive reveal, events, `--list`, the no-more-hints message) and the review gating that shows questions before completion and answers after. Verify with integration tests for every hint and review scenario.
-- [ ] 6.7 Implement `handforge roadmap [--json]`: tiers, every status, and projected dates from the release engine. Verify the projected-dates and full-catalog scenarios.
+- [x] 6.1 Parse Markdown once (with GFM extensions and GitHub alert callouts) into a shared document model. Verify with unit tests over sample documents.
+- [x] 6.2 Implement the terminal renderer: ANSI styling, `syntect` highlighting, paging through `$PAGER`, `NO_COLOR`, figure captions with absolute SVG paths, and inline text figures. Verify with `insta` snapshots and the figure-in-terminal scenario.
+- [x] 6.3 Implement the HTML renderer: a single file with inlined SVG, an embedded theme, a print stylesheet, and nothing loaded from the network. Verify with snapshots and a test asserting there are no remote `src` or `href` references to scripts, styles, fonts or images.
+- [x] 6.4 Implement the Markdown-to-Typst converter, `templates/typst/challenge.typ` (cover, header, callouts) and `handforge author render`. Verify with snapshots of the Typst output and by compiling a PDF in CI with `typst`.
+- [x] 6.5 Implement `handforge open` with the viewer choice, PDF fallback messages and spoiler protection for locked challenges. Verify with integration tests for the default open, viewer override, PDF missing and locked challenge scenarios.
+- [x] 6.6 Implement `handforge hint` (confirmation, progressive reveal, events, `--list`, the no-more-hints message) and the review gating that shows questions before completion and answers after. Verify with integration tests for every hint and review scenario.
+- [x] 6.7 Implement `handforge roadmap [--json]`: tiers, every status, and projected dates from the release engine. Verify the projected-dates and full-catalog scenarios.
 
 ## 7. Solution checking harness (`handforge-harness`)
 

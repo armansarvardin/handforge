@@ -16,6 +16,8 @@ concurrency:
 env:
   CARGO_TERM_COLOR: always
   RUSTFLAGS: -D warnings
+  # The PDF renderer tests compile with typst when it is on PATH.
+  TYPST_VERSION: 0.15.1
 
 jobs:
   linux:
@@ -27,6 +29,11 @@ jobs:
         with:
           components: rustfmt, clippy
       - uses: Swatinem/rust-cache@v2
+      - name: Install typst
+        run: |
+          curl -fsSL "https://github.com/typst/typst/releases/download/v${TYPST_VERSION}/typst-x86_64-unknown-linux-musl.tar.xz" | tar -xJ -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/typst-x86_64-unknown-linux-musl" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/typst-x86_64-unknown-linux-musl/typst" --version
       - name: cargo fmt
         run: cargo fmt --all --check
       - name: cargo clippy

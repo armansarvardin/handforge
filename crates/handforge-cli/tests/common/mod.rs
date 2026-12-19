@@ -68,6 +68,8 @@ impl Env {
             .env("GIT_CONFIG_NOSYSTEM", "1")
             .env("TZ", "UTC")
             .env("NO_COLOR", "1")
+            .env("HANDFORGE_OPENER", self.opener())
+            .env("EDITOR", self.opener())
             .env("HANDFORGE_CONTENT", &self.content)
             .env("HANDFORGE_NOW", now);
         c
@@ -80,6 +82,35 @@ impl Env {
         c.env_remove("HANDFORGE_CONTENT")
             .env("HANDFORGE_GITHUB_API", api);
         c
+    }
+
+    /// A stand-in for `xdg-open` and `$EDITOR` that records its arguments in
+    /// `opened.log` under HOME.
+    pub fn opener(&self) -> PathBuf {
+        let path = self.home.join("bin/opener");
+        if !path.exists() {
+            fs::create_dir_all(path.parent().unwrap()).unwrap();
+            fs::write(
+                &path,
+                format!(
+                    "#!/bin/sh\nprintf '%s\\n' \"$@\" >> '{}'\n",
+                    self.home.join("opened.log").display()
+                ),
+            )
+            .unwrap();
+            use std::os::unix::fs::PermissionsExt;
+            fs::set_permissions(&path, fs::Permissions::from_mode(0o755)).unwrap();
+        }
+        path
+    }
+
+    /// The files the opener was asked to open, in order.
+    pub fn opened(&self) -> Vec<PathBuf> {
+        fs::read_to_string(self.home.join("opened.log"))
+            .unwrap_or_default()
+            .lines()
+            .map(PathBuf::from)
+            .collect()
     }
 
     pub fn data_dir(&self) -> PathBuf {
@@ -120,6 +151,35 @@ impl Env {
             .lines()
             .map(|l| serde_json::from_str(l).unwrap())
             .collect()
+    }
+
+    /// Appends a raw event to the progress log (for states no command can
+    /// produce yet, such as a completion).
+    pub fn append_event(&self, ts: &str, payload: serde_json::Value) {
+        use std::io::Write;
+        let learner = self.log()[0]["learner"].clone();
+        let mut event = serde_json::json!({
+            "v": 1,
+            "id": format!("01ZZZZZZZZZZZZZZZZ{:08}", self.log().len()),
+            "ts": ts,
+            "learner": learner,
+        });
+        for (k, v) in payload.as_object().unwrap() {
+            event[k] = v.clone();
+        }
+        let mut f = fs::OpenOptions::new()
+            .append(true)
+            .open(self.ws.join(".handforge/progress.jsonl"))
+            .unwrap();
+        writeln!(f, "{event}").unwrap();
+    }
+
+    /// Records the completion of a challenge.
+    pub fn complete(&self, ts: &str, id: &str) {
+        self.append_event(
+            ts,
+            serde_json::json!({"type": "challenge_completed", "challenge": id, "ai_use": "none", "pledge": true}),
+        );
     }
 
     pub fn events_of(&self, ty: &str) -> Vec<serde_json::Value> {
@@ -201,6 +261,7 @@ fn write_track(root: &Path) {
         }
         if !langs.is_empty() {
             m.push_str("\n[[milestones]]\nid = \"m1\"\ntitle = \"First\"\ncore = true\nchecks = \"checks/m1.toml\"\n");
+            m.push_str("\n[[milestones]]\nid = \"m2\"\ntitle = \"Second\"\ncore = true\nchecks = \"checks/m2.toml\"\n");
         }
         let dir = format!("challenges/{id}");
         write(root, &format!("{dir}/challenge.toml"), &m);
@@ -215,16 +276,37 @@ fn write_track(root: &Path) {
         write(
             root,
             &format!("{dir}/guide.md"),
-            &format!("# Guide\n\nGuide v1 of {id}.\n"),
+            &format!(
+                "# Guide\n\nGuide v1 of {id}.\n\n## Milestone 1: First\n\n### Pitfalls\n\nPitfall one.\n\n## Milestone 2: Second\n\n### Pitfalls\n\nPitfall two.\n"
+            ),
         );
-        write(root, &format!("{dir}/review.md"), "# Review\n");
-        write(root, &format!("{dir}/hints/m1-1.md"), "# Hint\n");
+        write(
+            root,
+            &format!("{dir}/review.md"),
+            "# Review\n\n### Q1: Question one?\n\n**Answer:** Answer one.\n\n### Q2: Question two?\n\n**Answer:** Answer two.\n",
+        );
+        write(
+            root,
+            &format!("{dir}/hints/m1-1.md"),
+            &format!("Hint one of m1 for {id}.\n"),
+        );
+        write(
+            root,
+            &format!("{dir}/hints/m1-2.md"),
+            &format!("Hint two of m1 for {id}.\n"),
+        );
+        write(
+            root,
+            &format!("{dir}/hints/m2-1.md"),
+            &format!("Hint one of m2 for {id}.\n"),
+        );
         write(root, &format!("{dir}/checks/m1.toml"), "");
+        write(root, &format!("{dir}/checks/m2.toml"), "");
         write(root, &format!("{dir}/diagrams/arch.mmd"), "flowchart LR\n");
         write(
             root,
             &format!("{dir}/diagrams/arch.svg"),
-            "<svg xmlns=\"http://www.w3.org/2000/svg\"/>\n",
+            "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 10 10\"><rect width=\"10\" height=\"10\"/></svg>\n",
         );
         for l in *langs {
             match *l {

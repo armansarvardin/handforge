@@ -9,7 +9,7 @@ use handforge_content::load::load_track;
 use handforge_content::scaffold::scaffold_challenge;
 use handforge_core::model::Status;
 
-use crate::cli::{AuthorCommand, BundleArgs, LintArgs, NewArgs};
+use crate::cli::{AuthorCommand, BundleArgs, LintArgs, NewArgs, RenderArgs};
 use crate::exit::{refused, usage};
 
 pub fn run(cmd: AuthorCommand) -> Result<ExitCode> {
@@ -17,6 +17,7 @@ pub fn run(cmd: AuthorCommand) -> Result<ExitCode> {
         AuthorCommand::Lint(args) => lint(args),
         AuthorCommand::New(args) => new(args),
         AuthorCommand::Bundle(args) => bundle(args),
+        AuthorCommand::Render(args) => render(args),
     }
 }
 
@@ -205,5 +206,76 @@ fn bundle(args: BundleArgs) -> Result<ExitCode> {
         built.manifest.schema,
         built.index.display()
     );
+    Ok(ExitCode::SUCCESS)
+}
+
+fn render(args: RenderArgs) -> Result<ExitCode> {
+    use handforge_content::render::typst::{TypstError, find_typst};
+    let target = resolve_lint_target(args.path)?;
+    if find_typst().is_none() {
+        return Err(refused(format!(
+            "{}; install it and run `handforge author render` again",
+            TypstError::NotInstalled
+        )));
+    }
+    let loaded = load_track(&target.root);
+    if !loaded.is_usable() {
+        return Err(refused(format!(
+            "{} cannot be loaded; run `handforge author lint` first",
+            target.root.display()
+        )));
+    }
+    let selected: Vec<_> = loaded
+        .challenges
+        .iter()
+        .filter(|c| target.only.as_ref().is_none_or(|id| *id == c.manifest.id))
+        .collect();
+    if let (Some(id), Some(ch)) = (&target.only, selected.first())
+        && ch.manifest.status != Status::Ready
+    {
+        return Err(refused(format!(
+            "`{id}` is {}; only ready challenges get PDFs",
+            ch.manifest.status.as_str()
+        )));
+    }
+    let base = std::env::current_dir().unwrap_or_default();
+    let (mut pdfs, mut warned, mut failed) = (0usize, 0usize, 0usize);
+    for ch in selected
+        .into_iter()
+        .filter(|c| c.manifest.status == Status::Ready)
+    {
+        let id = &ch.manifest.id;
+        let week = loaded.week_of(id).and_then(|w| u32::try_from(w).ok());
+        for (doc, title) in [("brief", "Brief"), ("guide", "Guide")] {
+            let out = match &args.out {
+                Some(dir) => dir.join(id).join(format!("{doc}.pdf")),
+                None => ch.dir.join(format!("{doc}.pdf")),
+            };
+            let shown = handforge_content::lint::display_path(&out, &base);
+            match crate::docs::render_pdf(ch, doc, title, week, &out) {
+                Ok(warnings) => {
+                    pdfs += 1;
+                    if warnings.trim().is_empty() {
+                        println!("rendered {shown}");
+                    } else {
+                        warned += 1;
+                        println!("rendered {shown} with warnings:");
+                        eprintln!("{}", warnings.trim_end());
+                    }
+                }
+                Err(e) => {
+                    failed += 1;
+                    eprintln!("error: {id}/{doc}.md: {e}");
+                }
+            }
+        }
+    }
+    println!(
+        "rendered {pdfs} PDF{}: {failed} failed, {warned} with warnings",
+        if pdfs == 1 { "" } else { "s" }
+    );
+    if failed > 0 || (args.deny_warnings && warned > 0) {
+        return Ok(ExitCode::from(crate::exit::FAILED));
+    }
     Ok(ExitCode::SUCCESS)
 }

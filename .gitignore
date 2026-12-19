@@ -9,3 +9,6 @@
 
 # Agent worktrees
 /.claude/worktrees/
+
+# PDFs rendered by `handforge author render` (CI builds them for releases)
+/curriculum/**/*.pdf

@@ -8,4 +8,5 @@ pub mod load;
 pub mod markdown;
 pub mod mdscan;
 pub mod render;
+pub mod review;
 pub mod scaffold;

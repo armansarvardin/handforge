@@ -34,10 +34,12 @@ Prebuilt binaries for Linux and macOS are attached to each [GitHub release](http
 ```sh
 handforge init --yes          # create ~/handforge and install the content
 handforge                     # status: what's active, what's next
-handforge open                # read this week's brief and guide
+handforge open                # read this week's brief (`open guide`, `--viewer html|pdf|markdown`)
+handforge roadmap             # the whole track by tier, with projected release dates
 handforge start --create-repo # scaffold the challenge as its own public git repository
 # … write the code yourself …
 handforge check               # run the milestone checks locally
+handforge hint                # stuck? reveal the next hint for your current milestone
 git push                      # publish your work
 handforge submit              # evaluate the pushed commit from a clean checkout
 handforge complete            # record completion, the hand-written statement and a retro
