@@ -8,7 +8,8 @@ Shows the learner where they stand and reinforces what they've learned through r
 
 ### Requirement: Status dashboard
 `handforge` with no arguments, and `handforge status`, SHALL show:
-- the active challenges, with milestone progress and hints used
+- the active challenges, with milestone progress (local and verified) and hints used
+- each active challenge's linked public repository and latest evaluation result
 - the next release time, or why the release is held
 - the number of quiz questions due
 - the weekly streak
@@ -20,7 +21,13 @@ Shows the learner where they stand and reinforces what they've learned through r
 #### Scenario: Typical week
 - **GIVEN** `http-server` is active with milestones `m1` and `m2` of four passed, and one hint used
 - **WHEN** the learner runs `handforge`
-- **THEN** the dashboard shows `http-server` at 2/4 milestones with 1 hint, the date and time of the next release, the number of quiz questions due, the streak, and the guard state
+- **THEN** the dashboard shows `http-server` at 2/4 milestones with 1 hint, its public repository URL and the short SHA and verdict of its latest evaluation
+- **AND** it shows the date and time of the next release, the number of quiz questions due, the streak, and the guard state
+
+#### Scenario: No repository linked
+- **GIVEN** `http-server` is active and has no linked public repository
+- **WHEN** the learner runs `handforge`
+- **THEN** the dashboard shows a warning that the challenge cannot be submitted until a public repository is linked
 
 ### Requirement: Statistics
 `handforge stats` SHALL show:
@@ -29,6 +36,7 @@ Shows the learner where they stand and reinforces what they've learned through r
 - the current and longest weekly streaks
 - the number of hints used
 - the number of hand-written completions
+- the number of completions that can still be verified, and the number that no longer can
 - topic coverage by skill area
 - the difficulty of completed challenges over time
 
@@ -75,8 +83,9 @@ When a challenge is completed, the CLI SHALL create `journal/<nn>-<slug>.md` fro
 - **THEN** `handforge quiz` says so, shows when the next question is due, and exits with status zero
 
 ### Requirement: Progress export
-`handforge export --json` SHALL print the learner's full derived progress: challenges with statuses and timestamps, milestone passes, hints, completion statements, statistics and quiz state. The format is versioned, for backup or for future syncing.
+`handforge export --json` SHALL print the learner's full derived progress: challenges with statuses and timestamps, linked repositories, evaluations with commit SHAs, milestone passes, hints, completion statements, statistics and quiz state. The format is versioned, for backup or for future syncing.
 
 #### Scenario: Export
 - **WHEN** the learner runs `handforge export --json`
 - **THEN** the output is a JSON document with a `schema_version` field and an entry for every challenge the learner has unlocked
+- **AND** each completed challenge's entry has its repository URL and evaluated commit SHA

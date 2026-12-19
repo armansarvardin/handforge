@@ -58,7 +58,7 @@ When `notifications.github = true`, the workspace has a GitHub remote and the `g
 
 #### Scenario: Issue closed on completion
 - **WHEN** the learner completes `http-server`
-- **THEN** the matching issue is closed with a comment giving the completion date and the path of the retrospective file
+- **THEN** the matching issue is closed with a comment giving the completion date, a link to the evaluated commit in the public repository, and the path of the retrospective file
 
 #### Scenario: gh not authenticated
 - **WHEN** an unlock happens with GitHub integration enabled but `gh` is not authenticated

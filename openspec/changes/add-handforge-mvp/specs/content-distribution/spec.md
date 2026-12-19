@@ -15,7 +15,7 @@ The configured content source SHALL be either the official release channel, whic
 - **THEN** content is read from that directory, and no network access is attempted
 
 ### Requirement: Content bundles
-Each content release SHALL be published as a GitHub Release asset. The bundle contains the track manifests, topics, and every challenge's documents, diagrams, PDFs, checks and starters. It also contains a manifest with the content schema version, the content version, and a SHA-256 checksum for every file.
+Each content release SHALL be published as a GitHub Release asset. The bundle contains the track manifests, topics, every challenge's documents, diagrams, PDFs, checks and starters, and an `llms.txt` notice at its root. It also contains a manifest with the content schema version, the content version, and a SHA-256 checksum for every file.
 
 #### Scenario: Content release pipeline
 - **WHEN** a maintainer pushes a `content-v<version>` tag
@@ -56,11 +56,15 @@ If no content is installed and the source is the release channel, `handforge ini
 - **THEN** the command fails before creating the workspace, explaining how to retry online or use `--content <path>`
 
 ### Requirement: Offline operation
-Once content is installed, every command except `handforge update` and the GitHub integration SHALL work without network access.
+Once content is installed, every command SHALL work without network access, except `handforge update`, `handforge submit`, `handforge verify`, the `handforge repo` commands that contact the remote, and the GitHub integration.
 
 #### Scenario: Weekly loop offline
 - **WHEN** the learner runs `status`, `open`, `start`, `check`, `hint`, `complete` and `quiz` without network access
 - **THEN** each command completes normally using the installed content
+
+#### Scenario: Submitting while offline
+- **WHEN** the learner runs `handforge submit` without network access
+- **THEN** the command explains that evaluation needs to fetch the public repository, and exits non-zero without recording an evaluation
 
 ### Requirement: Updates never disturb progress
 A content update SHALL NOT change which challenges are completed, unlocked, active or skipped. Changed checks SHALL NOT revoke milestone passes already recorded. Documents in the workspace SHALL be refreshed only when the learner runs `handforge start --refresh-docs`.

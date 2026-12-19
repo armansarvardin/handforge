@@ -4,7 +4,7 @@
 
 - [ ] 1.1 Create the Cargo workspace with `crates/handforge-core`, `crates/handforge-content`, `crates/handforge-harness` and `crates/handforge-cli` (binary `handforge`), using edition 2024 and a `rust-toolchain.toml` pinned to stable. Verify that `cargo build --workspace` succeeds and `cargo run -p handforge-cli -- --version` prints the version.
 - [ ] 1.2 Add `LICENSE-MIT`, `LICENSE-APACHE`, `curriculum/LICENSE` (CC BY-SA 4.0), `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md` and a `.gitignore`, and expand `README.md` (what and why, install, quickstart, AI policy, license). Verify that the files exist and the README links resolve.
-- [ ] 1.3 Add contributor agent guidance (root `AGENTS.md` and `CLAUDE.md`): no solution code in `curriculum/`, no reference solutions in this repository, don't echo hint or guide text into chat, and run lint before committing. Verify that both files exist and say the same thing.
+- [ ] 1.3 Add contributor agent guidance (root `AGENTS.md` and `CLAUDE.md`): no solution code in `curriculum/`, no reference solutions in this repository, don't echo hint or guide text into chat, and run lint before committing. Keep the root `llms.txt` (created during planning) consistent with them. Verify that the three files exist and agree, and that `llms.txt` satisfies the handforge-repository scenario in `specs/ai-guardrails/spec.md`.
 - [ ] 1.4 Add `.github/workflows/ci.yml`. On Linux it runs `cargo fmt --check`, `cargo clippy --workspace -- -D warnings` and `cargo test --workspace`; on macOS it runs `cargo build`. Verify that the workflow passes on GitHub after the push.
 
 ## 2. Core domain model (`handforge-core`)
@@ -32,14 +32,14 @@
 
 - [ ] 4.1 Implement workspace discovery: search upward from the current directory, then `HANDFORGE_WORKSPACE`, then `~/handforge`, then an error that suggests init. Verify with integration tests for the scenarios for running inside a challenge directory and for no workspace.
 - [ ] 4.2 Implement the file-backed `ProgressStore`: append-only, advisory lock, `fsync`, and `.gitattributes` `merge=union`. Verify with tests for concurrent appends, the corrupt-line error, and a union merge of two diverged logs replaying correctly.
-- [ ] 4.3 Implement `handforge init`: interactive prompts with defaults, `--yes`, flag overrides, learner id generation, the workspace layout, guard files (stubbed until group 8), `git init` with an initial commit, repair of an existing workspace, and refusal for a non-empty directory that isn't a workspace. Verify with `assert_cmd` tests for every scenario in the workspace initialization and setup requirements.
+- [ ] 4.3 Implement `handforge init`: interactive prompts with defaults, `--yes`, flag overrides, learner id generation, the workspace layout including `llms.txt`, guard files (stubbed until group 9), `git init` with an initial commit and a `.gitignore` that excludes `challenges/`, repair of an existing workspace, and refusal for a non-empty directory that isn't a workspace. Verify with `assert_cmd` tests for every scenario in the workspace initialization and setup requirements.
 - [ ] 4.4 Run `release::advance` before every command. Add `next --early`, `next --bonus`, `skip`, `unskip`, `pause` and `resume`, each with confirmations and messages. Verify with CLI integration tests that use `HANDFORGE_NOW` for the early-unlock, pause, skip and arc-skip scenarios.
-- [ ] 4.5 Implement `handforge start`: numbered directories, rendering the starter template for the chosen language, copying documents, `NOTES.md`, arc continuation under `docs/part-<n>/`, a base starter when the earlier part is missing, never overwriting learner files, and `--refresh-docs`. Verify with integration tests for every scaffolding, arc and overwrite scenario.
-- [ ] 4.6 Implement optional auto-commit on a milestone's first pass (no push). Verify with a test that checks the commit message and that the remote stays unchanged.
+- [ ] 4.5 Implement `handforge start`: numbered directories, each `git init`-ed as its own repository with the `.handforge-challenge.toml` marker; rendering the starter for the chosen language; copying documents; `NOTES.md`; guard and notice files (stubbed until group 9); the initial commit; the not-linked reminder; arc continuation under `docs/part-<n>/` in the same repository; a base starter when the earlier part is missing; never overwriting learner files; and `--refresh-docs`. Verify with integration tests for every scaffolding, arc and overwrite scenario, including the no-repository-linked scenario.
+- [ ] 4.6 Implement optional auto-commit in the challenge repository when a milestone first passes locally (no push). Verify with a test that checks the commit message in the challenge repository and that the remote stays unchanged.
 
 ## 5. Content distribution
 
-- [ ] 5.1 Define the bundle format (`manifest.json` with schema, version and SHA-256 per file; a separate `content-index.json`) and implement `handforge author bundle`. Verify that a fixture track bundles, unpacks and verifies.
+- [ ] 5.1 Define the bundle format (`manifest.json` with schema, version and SHA-256 per file; a separate `content-index.json`; `llms.txt` at the root) and implement `handforge author bundle`. Verify that a fixture track bundles, unpacks and verifies, and that the bundle root contains the human-only `llms.txt` notice.
 - [ ] 5.2 Implement content source resolution (release channel, `path`, the `--content` override) and the installed layout under `$XDG_DATA_HOME/handforge/content/<ver>/` with a `current` pointer. Verify the local-directory scenario with no network access.
 - [ ] 5.3 Implement `handforge update` and `update --rollback`: GitHub Releases discovery for `content.repo`, picking the newest compatible schema, downloading to a temporary directory, checking checksums, atomic switch-over, and a change summary that shows only titles for locked challenges. Verify against a local HTTP fixture server that serves good, corrupt and too-new bundles. This covers the update, checksum, rollback and compatibility scenarios.
 - [ ] 5.4 Implement the first content install during `init` and the offline failure message. Verify the offline-init scenario.
@@ -66,59 +66,71 @@
 - [ ] 7.6 Implement the probes needed by weeks 1–6 (for example `http.concurrent_get`, `http.load`, `memcached.text`, `tcp.concurrent`, `ratelimit.burst`). Verify each probe against the toy fixture servers.
 - [ ] 7.7 Implement failure reports (what it verifies, input, a truncated diff, guide anchor) and `--json` output. Verify with snapshots for the wrong-status and JSON-output scenarios.
 - [ ] 7.8 Implement the dependency policy check for Cargo (`cargo metadata`) and npm (`package.json`), always allowing path dependencies inside the workspace. Verify the forbidden-crate and earlier-challenge-reuse scenarios.
-- [ ] 7.9 Implement `handforge check`: milestone selection, regression runs for passed milestones, arc regression, recording milestone passes only once, regression warnings, and the auto-commit hook. Verify with integration tests for every check, regression and arc scenario.
+- [ ] 7.9 Implement `handforge check` against the local working tree: milestone selection, regression runs for passed milestones, arc regression, recording local milestone passes only once, regression warnings, and the auto-commit hook. Expose the run as a library entry point that takes a source directory, so evaluation (group 8) reuses it. Verify with integration tests for every check, regression and arc scenario.
 - [ ] 7.10 Implement `handforge bench [--json]`: workloads, HDR percentiles, `bench.scale`, history, and the performance milestone gate. Verify the below-threshold and slower-machine scenarios against a toy server.
-- [ ] 7.11 Implement the core-milestone gate and completion event in `handforge complete`. Verify the core-milestone-missing and all-passed scenarios.
 
-## 8. AI guardrails
+## 8. Submission repositories and evaluation
 
-- [ ] 8.1 Check the current formats against the official docs: Claude Code settings, permissions and the PreToolUse hook protocol; Codex `AGENTS.md`; Copilot instructions; Cursor rules and ignore files; Gemini; the AI settings of VS Code and Zed; LazyVim `.lazy.lua`. Record links and findings in `docs/guardrails.md`. Verify that the doc lists a source link for every guard file.
-- [ ] 8.2 Write the guard file templates for the `tutor` and `strict` levels, with one shared tutor-policy text, and connect them to `init` and `handforge guard install`. Verify with snapshot tests and the instruction-files, settings-installed, VS Code and switching-to-strict scenarios.
-- [ ] 8.3 Implement `handforge guard hook`: parse the tool-call JSON, normalize paths, deny file tools, apply the Bash write heuristics with `shell-words`, apply the allowlist for notes, docs and journal, and return a deny reason in the hook protocol. Verify with table-driven tests over recorded payloads for every guard-hook scenario plus the heuristic cases (`sed -i`, `tee`, a heredoc, `python -c`, `cargo fix`, `cargo test`). Then manually confirm in a real Claude Code session that an edit to `challenges/*/src` is blocked.
-- [ ] 8.4 Implement guard integrity (comparing SHA-256 with the rendered templates) in `guard status`, `status` and `doctor`, plus the `guard: off` indicator. Verify the guard-deleted, guard-edited and guards-off scenarios.
-- [ ] 8.5 Add the hand-written statement and AI-use report to `complete`, and exclude `generated-code` completions from the hand-written streak. Verify the honest-generated-code-report scenario.
-- [ ] 8.6 Add an end-to-end test that runs `status`, `open`, `start`, `hint`, `check`, `bench`, `complete` and `quiz` under `unshare --net --map-root-user` with loopback up. Verify that it passes in Linux CI. This also covers the offline-operation scenario in content-distribution.
+- [ ] 8.1 Implement the `.handforge-challenge.toml` marker (challenge id, arc, track, repository URL and path) and URL normalization from SSH to anonymous HTTPS. Verify with unit tests, including the SSH-remote-normalized scenario.
+- [ ] 8.2 Implement the anonymous public-access check (`git ls-remote` with `GIT_TERMINAL_PROMPT=0`, `GIT_ASKPASS=/bin/false`, an empty credential helper and an empty `HOME`). Verify against a local smart-HTTP test server in anonymous and 401 modes, covering the private-repository-refused and repository-made-private-later scenarios.
+- [ ] 8.3 Implement `handforge repo link`, `repo status` and `start --repo`, with `repo_linked` events and arc parts sharing a repository. Verify with integration tests for the linking-an-existing-repository and arc-parts-share scenarios.
+- [ ] 8.4 Implement `handforge repo create` and `start --create-repo` through `gh repo create --public` with confirmation, using `submission.owner` and `submission.prefix`. Verify with a fake `gh` on `PATH` for the create-on-start and gh-not-available scenarios.
+- [ ] 8.5 Implement the first part of the `handforge submit` flow: resolve refs to a full SHA, warn about uncommitted changes, refuse commits that aren't on the remote (with an ahead count), and support `--push` and `--ref` for tags. Verify with tests against a local remote for the unpushed-commits, uncommitted-changes and submitting-a-specific-tag scenarios.
+- [ ] 8.6 Implement clean evaluation: a cached bare mirror fetch, a reachability check, `git archive` extraction into a new temporary directory, the build time limit, the dependency policy, and every milestone plus arc regression through the group 7 harness entry point. Verify the build-depends-on-an-untracked-file and build-time-limit scenarios.
+- [ ] 8.7 Implement `evaluation_recorded` events (URL, path, SHA, content version, outcome per milestone, bench results, verdict), verified milestone passes, and the evaluation report with `--json` and exit codes. Verify the partial-pass and report-for-a-passing-submission scenarios with snapshots.
+- [ ] 8.8 Implement the completion gate: `complete` requires a passing evaluation and records the URL and SHA, and `submit` offers completion on a full core pass. Verify the local-checks-pass-but-nothing-evaluated and complete-after-a-passing-submission scenarios.
+- [ ] 8.9 Implement `handforge verify [id|--all]` with `verification_recorded` events (`pass`, `regressed`, `unreachable`) that never revoke completions. Verify the repository-deleted and newer-checks-after-a-content-update scenarios.
+- [ ] 8.10 Implement the check for notice files during evaluation (warnings for a missing `llms.txt` or `AGENTS.md`, suggesting `handforge repo guard`). Verify the notice-missing scenario.
 
-## 9. Learning progress
+## 9. AI guardrails
 
-- [ ] 9.1 Implement the status dashboard (the default command and `status [--json]`): active challenges, the release time or held reason, quiz items due, streak, guard state, and the buffer, guard and refresh-docs warnings. Verify with snapshot tests for the typical-week, buffer-running-low and track-complete scenarios.
-- [ ] 9.2 Implement `handforge stats [--json]`. Verify the on-time-rate and streak scenarios end to end with `HANDFORGE_NOW`.
-- [ ] 9.3 Implement creating the retrospective journal on completion: a template, opening `$EDITOR`, `--no-retro`, and never overwriting an existing file. Verify the retro-created and existing-retro-kept scenarios.
-- [ ] 9.4 Implement `handforge quiz`: pick the questions that are due, reveal answers, record grades, and show when the next question is due. Verify with integration tests for the remembered, forgotten and nothing-due scenarios.
-- [ ] 9.5 Implement `handforge export --json` with `schema_version`. Verify the export scenario and add a JSON schema snapshot test.
+- [ ] 9.1 Check the current formats against the official docs: Claude Code settings, permissions and the PreToolUse hook protocol; Codex `AGENTS.md`; Copilot instructions; Cursor rules and ignore files; Gemini; the AI settings of VS Code and Zed; LazyVim `.lazy.lua`; and the llmstxt.org `llms.txt` format. Record links and findings in `docs/guardrails.md`. Verify that the doc lists a source link for every guard file.
+- [ ] 9.2 Write the guard file templates for the `tutor` and `strict` levels, with one shared tutor-policy text, and the `llms.txt` templates (for the workspace and challenge repositories) in llmstxt.org format. Connect them to `init`, `start` (committed into the challenge repository), `handforge guard install` and `handforge repo guard`. Verify with snapshot tests and the instruction-files (workspace and challenge repository), tutor-policy, settings-installed, VS Code, switching-to-strict and llms.txt scenarios.
+- [ ] 9.3 Implement `handforge guard hook`: parse the tool-call JSON, normalize paths, find challenge repositories by their marker file (inside or outside the workspace), deny file tools, apply the Bash write heuristics with `shell-words`, apply the allowlist for notes, docs and journal, and return a deny reason in the hook protocol. Verify with table-driven tests over recorded payloads for every guard-hook scenario plus the heuristic cases (`sed -i`, `tee`, a heredoc, `python -c`, `cargo fix`, `cargo test`). Then manually confirm in a real Claude Code session that an edit to `challenges/*/src` is blocked.
+- [ ] 9.4 Implement guard integrity (comparing SHA-256 with the rendered templates) for the workspace and every challenge repository in `guard status`, `status` and `doctor`, plus the `guard: off` indicator. Verify the guard-deleted, guard-edited and guards-off scenarios, and a modified `llms.txt` in a challenge repository.
+- [ ] 9.5 Add the hand-written statement and AI-use report to `complete`, and exclude `generated-code` completions from the hand-written streak. Verify the honest-generated-code-report scenario.
+- [ ] 9.6 Add an end-to-end test that runs `status`, `open`, `start`, `hint`, `check`, `bench`, `complete` and `quiz` under `unshare --net --map-root-user` with loopback up, and checks that `submit` fails with the needs-network message. Verify that it passes in Linux CI. This also covers the offline-operation and submitting-while-offline scenarios in content-distribution.
 
-## 10. Notifications and GitHub integration
+## 10. Learning progress
 
-- [ ] 10.1 Implement `handforge tick`: process due releases, send notifications once (tracked by `notification_sent` events), notify about held releases, content not ready and pause ends, and exit 0 when no notification service is available. Verify with a fake `Notifier` for the tick-twice, unlock-during-another-command, held and no-service scenarios.
-- [ ] 10.2 Implement the desktop notifier over D-Bus with `notify-rust`, the content of release notifications, and `handforge notify test`. Verify the content with a unit test, and check manually on Omarchy (mako) that the notification appears.
-- [ ] 10.3 Implement `notify install`, `uninstall` and `status` for systemd user units (`OnCalendar=hourly`, `Persistent=true`). Verify with a unit-file snapshot test, then manually check that `systemctl --user list-timers` shows the timer and that uninstall removes it.
-- [ ] 10.4 Implement the GitHub issue integration through the `gh` CLI: create on unlock with a milestone checklist and the `handforge` label, close on completion with a comment, retry later when pending, and warn without blocking on failure. Verify with a fake `gh` on `PATH` that records its arguments, for the opened, closed and not-authenticated scenarios.
+- [ ] 10.1 Implement the status dashboard (the default command and `status [--json]`): active challenges with local and verified milestones, the linked repository and latest evaluation, the release time or held reason, quiz items due, streak, guard state, and the buffer, guard, no-repository and refresh-docs warnings. Verify with snapshot tests for the typical-week, no-repository-linked, buffer-running-low and track-complete scenarios.
+- [ ] 10.2 Implement `handforge stats [--json]`, including counts of verifiable and unverifiable completions. Verify the on-time-rate and streak scenarios end to end with `HANDFORGE_NOW`.
+- [ ] 10.3 Implement creating the retrospective journal on completion: a template, opening `$EDITOR`, `--no-retro`, and never overwriting an existing file. Verify the retro-created and existing-retro-kept scenarios.
+- [ ] 10.4 Implement `handforge quiz`: pick the questions that are due, reveal answers, record grades, and show when the next question is due. Verify with integration tests for the remembered, forgotten and nothing-due scenarios.
+- [ ] 10.5 Implement `handforge export --json` with `schema_version`, linked repositories and evaluated commit SHAs. Verify the export scenario and add a JSON schema snapshot test.
 
-## 11. Default track catalog and the private reference repository
+## 11. Notifications and GitHub integration
 
-- [ ] 11.1 Write `curriculum/systems/topics.toml` covering the topics of all 52 challenges in design D18, each with a skill area. Verify that `handforge author lint curriculum/systems` reports no topic errors.
-- [ ] 11.2 Write `curriculum/systems/track.toml` with the five tiers and 52 ids in order, plus `planned` manifests for weeks 7–52 (title, difficulty, kind, topics, skill areas, real-world system, arc and part, a one-paragraph summary). Verify that lint passes, `handforge roadmap` lists 52 entries in 5 tiers, and the frontend share is 4/52.
-- [ ] 11.3 Create the private GitHub repository `handforge-reference` **only after the user explicitly confirms**, add a read-only deploy key, and set the `REFERENCE_DEPLOY_KEY` secret in the public repository. Verify that a `workflow_dispatch` run of `content.yml` can check it out.
+- [ ] 11.1 Implement `handforge tick`: process due releases, send notifications once (tracked by `notification_sent` events), notify about held releases, content not ready and pause ends, and exit 0 when no notification service is available. Verify with a fake `Notifier` for the tick-twice, unlock-during-another-command, held and no-service scenarios.
+- [ ] 11.2 Implement the desktop notifier over D-Bus with `notify-rust`, the content of release notifications, and `handforge notify test`. Verify the content with a unit test, and check manually on Omarchy (mako) that the notification appears.
+- [ ] 11.3 Implement `notify install`, `uninstall` and `status` for systemd user units (`OnCalendar=hourly`, `Persistent=true`). Verify with a unit-file snapshot test, then manually check that `systemctl --user list-timers` shows the timer and that uninstall removes it.
+- [ ] 11.4 Implement the GitHub issue integration through the `gh` CLI: create on unlock with a milestone checklist and the `handforge` label, close on completion with a comment that links to the evaluated commit, retry later when pending, and warn without blocking on failure. Verify with a fake `gh` on `PATH` that records its arguments, for the opened, closed and not-authenticated scenarios.
 
-## 12. Write the first six challenges (spoiler-safe)
+## 12. Default track catalog and the private reference repository
+
+- [ ] 12.1 Write `curriculum/systems/topics.toml` covering the topics of all 52 challenges in design D19, each with a skill area. Verify that `handforge author lint curriculum/systems` reports no topic errors.
+- [ ] 12.2 Write `curriculum/systems/track.toml` with the five tiers and 52 ids in order, plus `planned` manifests for weeks 7–52 (title, difficulty, kind, topics, skill areas, real-world system, arc and part, a one-paragraph summary). Verify that lint passes, `handforge roadmap` lists 52 entries in 5 tiers, and the frontend share is 4/52.
+- [ ] 12.3 Create the private GitHub repository `handforge-reference` **only after the user explicitly confirms**, add a read-only deploy key, and set the `REFERENCE_DEPLOY_KEY` secret in the public repository. Verify that a `workflow_dispatch` run of `content.yml` can check it out.
+
+## 13. Write the first six challenges (spoiler-safe)
 
 Each challenge needs: a manifest; a brief; a guide; 1–3 hints per core milestone; at least 5 review questions; Mermaid or Graphviz sources with rendered SVGs; check suites for every milestone; a Rust starter; a bench file where relevant; and oracle validation. Don't paste brief, guide, hint, check or reference text into chat. Report only file names, lint results and oracle results.
 
-- [ ] 12.1 Write `jq-lite` (oracle: `jq`). Verify that `handforge author lint` reports 0 errors at `ready` and `handforge author oracle jq-lite` passes every core check.
-- [ ] 12.2 Write `grep-regex` (oracle: GNU `grep -E`). Verify the same way: 0 lint errors and every core check passing on the oracle.
-- [ ] 12.3 Write `memcached-lite`. The oracle is `memcached` for the protocol cases and the reference solution for eviction and TTL cases. Verify 0 lint errors and every core check passing on both oracles.
-- [ ] 12.4 Write `gzip` (oracle: GNU `gzip`). Verify 0 lint errors and every core check passing on the oracle.
-- [ ] 12.5 Write `http-server` (oracle: the reference solution). Verify 0 lint errors and every core check passing on the reference.
-- [ ] 12.6 Write `rate-limiter` (oracle: the reference solution). Verify 0 lint errors and every core check passing on the reference.
-- [ ] 12.7 Render the PDFs for all six challenges and check them for layout problems: the cover, diagrams embedded, code blocks not overflowing. Verify that 12 PDFs exist (brief and guide per challenge) and each one has at least one embedded image.
-- [ ] 12.8 Starting from each challenge's unmodified starter, run `handforge check`. Verify that the build succeeds, the `m1` checks fail with readable reports that point to the guide, and no policy errors appear.
+- [ ] 13.1 Write `jq-lite` (oracle: `jq`). Verify that `handforge author lint` reports 0 errors at `ready` and `handforge author oracle jq-lite` passes every core check.
+- [ ] 13.2 Write `grep-regex` (oracle: GNU `grep -E`). Verify the same way: 0 lint errors and every core check passing on the oracle.
+- [ ] 13.3 Write `memcached-lite`. The oracle is `memcached` for the protocol cases and the reference solution for eviction and TTL cases. Verify 0 lint errors and every core check passing on both oracles.
+- [ ] 13.4 Write `gzip` (oracle: GNU `gzip`). Verify 0 lint errors and every core check passing on the oracle.
+- [ ] 13.5 Write `http-server` (oracle: the reference solution). Verify 0 lint errors and every core check passing on the reference.
+- [ ] 13.6 Write `rate-limiter` (oracle: the reference solution). Verify 0 lint errors and every core check passing on the reference.
+- [ ] 13.7 Render the PDFs for all six challenges and check them for layout problems: the cover, diagrams embedded, code blocks not overflowing. Verify that 12 PDFs exist (brief and guide per challenge) and each one has at least one embedded image.
+- [ ] 13.8 Starting from each challenge's unmodified starter, run `handforge check`. Verify that the build succeeds, the `m1` checks fail with readable reports that point to the guide, and no policy errors appear.
 
-## 13. Release and end-to-end check
+## 14. Release and end-to-end check
 
-- [ ] 13.1 Add `.github/workflows/release.yml`, which builds binaries for `x86_64`/`aarch64` Linux and macOS on `v*` tags. Tag `v0.1.0` and verify that the release has all binaries attached.
-- [ ] 13.2 Tag `content-v0.1.0`. Verify that the bundle and `content-index.json` are published, and that `handforge update` installs them in a clean `HOME`.
-- [ ] 13.3 Add a scripted end-to-end test for CI (no desktop notification) that runs in a temporary `HOME`: `init --yes`, `status`, `open --viewer html`, `start`, a failing `check` on the starter, `hint`, a guard hook denial, `roadmap`, a simulated week passing with `HANDFORGE_NOW`, and the second release. Verify that it passes in CI.
-- [ ] 13.4 Finish the README quickstart: install, `handforge init`, the weekly loop, `notify install`, and how AI guardrails work. Verify by following it in a clean `HOME` and confirming every command runs as written.
+- [ ] 14.1 Add `.github/workflows/release.yml`, which builds binaries for `x86_64`/`aarch64` Linux and macOS on `v*` tags. Tag `v0.1.0` and verify that the release has all binaries attached.
+- [ ] 14.2 Tag `content-v0.1.0`. Verify that the bundle and `content-index.json` are published, and that `handforge update` installs them in a clean `HOME`.
+- [ ] 14.3 Add a scripted end-to-end test for CI (no desktop notification) that runs in a temporary `HOME`. It covers: `init --yes`, `status`, `open --viewer html`, `start`, a failing `check` on the starter, `hint`, a guard hook denial, `repo link` to a local anonymous smart-HTTP remote, `submit` refusing unpushed commits, `submit --push` evaluating the starter as incomplete, `roadmap`, a simulated week passing with `HANDFORGE_NOW`, and the second release. Verify that it passes in CI.
+- [ ] 14.4 Finish the README quickstart: install, `handforge init`, the weekly loop (`start` → write code → `check` → push → `submit` → `complete`), why challenge repositories must be public, `notify install`, and how the AI guardrails and `llms.txt` work. Verify by following it in a clean `HOME` and confirming every command runs as written.
 
 ## Workflow follow-up
 

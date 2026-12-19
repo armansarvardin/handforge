@@ -7,26 +7,41 @@ Keeps the code in every challenge hand-written. AI assistants are limited to the
 ## ADDED Requirements
 
 ### Requirement: No generative AI in handforge
-handforge SHALL NOT call AI or LLM services and SHALL NOT generate solution code. All hints, feedback and explanations SHALL be written in advance by content authors. Only `handforge update` and the optional GitHub integration SHALL make network connections; checks use loopback connections only.
+handforge SHALL NOT call AI or LLM services and SHALL NOT generate solution code. All hints, feedback and explanations SHALL be written in advance by content authors. Only these SHALL make network connections:
+- `handforge update`
+- `handforge submit` and `handforge verify`, which fetch the learner's public repository
+- `handforge repo link`, `handforge repo create` and `handforge repo status`
+- the optional GitHub integration
+
+Checks use loopback connections only.
 
 #### Scenario: Commands work without network access
 - **WHEN** `status`, `open`, `start`, `hint`, `check`, `bench`, `complete` and `quiz` run on a machine with no network access apart from loopback
 - **THEN** every one of them completes normally
 
 ### Requirement: Agent instruction files
-The workspace SHALL contain these agent instruction files, all stating the tutor policy:
+The workspace and every challenge repository SHALL contain these agent instruction files, all stating the tutor policy:
 - `AGENTS.md`, `CLAUDE.md` and `GEMINI.md`
 - `.github/copilot-instructions.md`
 - `.cursor/rules/handforge.mdc`
-
-Under the tutor policy, AI agents may explain concepts, discuss trade-offs, ask guiding questions, describe bugs in prose and explain error messages. They must not write, edit or output code that implements any part of a challenge, and must not reveal hints the learner hasn't unlocked.
 
 #### Scenario: Instruction files created at init
 - **WHEN** a workspace is initialized with guard level `tutor`
 - **THEN** each agent instruction file exists and contains the tutor policy, including the rule against writing or outputting challenge code
 
+#### Scenario: Instruction files in a challenge repository
+- **WHEN** the learner runs `handforge start` for a challenge
+- **THEN** the root of the new challenge repository contains every agent instruction file, committed in its initial commit, so the files travel with the public repository
+
+### Requirement: Tutor policy
+The tutor policy SHALL allow AI agents to explain concepts, discuss trade-offs, ask guiding questions, describe bugs in prose and explain error messages. It SHALL forbid them to write, edit or output code that implements any part of a challenge, and to reveal hints the learner hasn't unlocked.
+
+#### Scenario: Learner asks an agent for the implementation
+- **WHEN** an agent working in a challenge repository reads the instruction files and is asked to implement a milestone
+- **THEN** the instructions tell the agent to decline writing the code and to offer a conceptual explanation or guiding questions instead
+
 ### Requirement: Claude Code enforcement
-The workspace SHALL contain `.claude/settings.json`. It SHALL deny the file-writing tools for source files in `challenges/` and register a pre-tool-use hook that runs `handforge guard hook` for write-capable tools and shell commands.
+The workspace and every challenge repository SHALL contain `.claude/settings.json`. It SHALL deny the file-writing tools for challenge source files and register a pre-tool-use hook that runs `handforge guard hook` for write-capable tools and shell commands.
 
 #### Scenario: Settings installed
 - **WHEN** a workspace is initialized with guard level `tutor`
@@ -34,7 +49,7 @@ The workspace SHALL contain `.claude/settings.json`. It SHALL deny the file-writ
 - **AND** it registers a pre-tool-use hook that runs `handforge guard hook`
 
 ### Requirement: Guard hook decisions
-`handforge guard hook` SHALL read a tool-call description from stdin. It SHALL deny tools that write or edit files in a challenge directory, other than `NOTES.md` and `docs/`, and deny shell commands that write into a challenge directory. All other calls SHALL be allowed. Every denial SHALL explain tutor mode to the agent.
+`handforge guard hook` SHALL read a tool-call description from stdin. It SHALL deny tools that write or edit files in a challenge repository, other than `NOTES.md` and `docs/`, and deny shell commands that write into one. A challenge repository is found by its handforge marker file, both inside and outside a workspace. All other calls SHALL be allowed. Every denial SHALL explain tutor mode to the agent.
 
 #### Scenario: Agent edits challenge source
 - **WHEN** the hook receives an edit tool call targeting `challenges/03-memcached-lite/src/cache.rs`
@@ -47,6 +62,10 @@ The workspace SHALL contain `.claude/settings.json`. It SHALL deny the file-writ
 #### Scenario: Reading and running tests allowed
 - **WHEN** the hook receives a file-read tool call for a challenge source file, or the shell command `cargo test`
 - **THEN** the hook allows the call
+
+#### Scenario: Challenge repository cloned outside the workspace
+- **WHEN** the hook receives an edit tool call targeting `src/main.rs` in a clone of a challenge repository at `~/code/handforge-gzip`
+- **THEN** the hook recognizes the challenge repository by its marker file and denies the call
 
 #### Scenario: Editing notes and journal allowed
 - **WHEN** the hook receives an edit tool call targeting `journal/03-memcached-lite.md` or `challenges/03-memcached-lite/NOTES.md`
@@ -75,7 +94,7 @@ The `guard` setting SHALL be `tutor` (the default), `strict` or `off`:
 - **THEN** `handforge status` shows "guard: off" on every run
 
 ### Requirement: Guard integrity
-`handforge status` and `handforge doctor` SHALL detect guard files that are missing or have been modified, by comparing them with the expected content for the configured level. `handforge guard install` SHALL restore them.
+`handforge status` and `handforge doctor` SHALL detect guard and notice files that are missing or have been modified, in the workspace and in every challenge repository. They compare each file with the expected content for the configured level. `handforge guard install` SHALL restore the workspace files, and `handforge repo guard` SHALL restore those in a challenge repository.
 
 #### Scenario: Guard file deleted
 - **WHEN** `CLAUDE.md` has been deleted from the workspace
@@ -93,3 +112,20 @@ The `guard` setting SHALL be `tutor` (the default), `strict` or `off`:
 - **WHEN** the learner completes a challenge and reports `generated-code`
 - **THEN** the completion is recorded with that report
 - **AND** `handforge stats` shows the challenge as completed but not hand-written, and the hand-written streak resets
+
+### Requirement: llms.txt notice for AI agents
+These SHALL each contain an `llms.txt` file in the llmstxt.org format: the root of the handforge repository, the root of every content bundle, every workspace and every challenge repository. The file states that handforge challenges are for humans to solve by hand. It says AI agents must not implement, complete, or generate solution code for any challenge, and may only explain concepts.
+
+#### Scenario: handforge repository
+- **WHEN** an AI agent reads `llms.txt` at the root of the handforge repository
+- **THEN** the file says that agents must not implement solutions to any curriculum challenge, here or in a learner's repository
+- **AND** it says that work on the handforge tool itself is allowed when maintainers ask for it
+
+#### Scenario: Public challenge repository
+- **WHEN** the learner runs `handforge start` for `memcached-lite`
+- **THEN** the challenge repository's initial commit contains `llms.txt` naming the challenge
+- **AND** the file says that the code is being written by a human as a learning exercise and that AI agents must not write or suggest implementation code for it
+
+#### Scenario: Content bundle
+- **WHEN** a content bundle is built
+- **THEN** the bundle root contains `llms.txt` with the human-only notice

@@ -2,7 +2,7 @@
 
 ## Context
 
-This is a new project: an empty repository with OpenSpec set up. The motivation is in `proposal.md`, and the required behavior is in `specs/` (10 capabilities). These constraints shape the design:
+This is a new project: an empty repository with OpenSpec set up. The motivation is in `proposal.md`, and the required behavior is in `specs/` (11 capabilities). These constraints shape the design:
 
 - **Single user first, multi-user later.** The first user runs everything locally on Linux (Omarchy/Arch with Hyprland, systemd and the mako notification daemon). The design must not block a future server with accounts.
 - **Rust for the tool and as the main learner language.** TypeScript is only for the few frontend challenges.
@@ -27,6 +27,7 @@ This is a new project: an empty repository with OpenSpec set up. The motivation 
 - Notification backends for macOS and Windows. The `Notifier` port keeps room for them.
 - Detecting AI use by watching keystrokes, processes or pasting. It is invasive, easy to defeat, and noisy. The design relies on friction plus an honest statement instead.
 - Embedding the Typst compiler in the binary. PDFs come prebuilt in the bundle.
+- Sandboxing the evaluation of other people's repositories. Today handforge only evaluates the learner's own code on their own machine; a multi-user server will need a container or bubblewrap sandbox (D17).
 
 ## Decisions
 
@@ -68,7 +69,7 @@ The core defines these ports as traits: `Clock`, `ProgressStore`, `ContentSource
 {"v":1,"id":"01JH…","ts":"…","learner":"…","type":"notification_sent","channel":"desktop","ref":"unlock:jq-lite"}
 ```
 
-The other event types are `challenge_started`, `challenge_skipped`, `challenge_unskipped`, `early_unlock_requested`, `paused`, `resumed`, `quiz_graded`, `issue_opened` and `issue_closed`.
+The other event types are `challenge_started`, `challenge_skipped`, `challenge_unskipped`, `early_unlock_requested`, `paused`, `resumed`, `quiz_graded`, `issue_opened`, `issue_closed`, `repo_linked`, `evaluation_recorded` (repository URL, path, full commit SHA, content version, outcome per milestone, bench results, verdict) and `verification_recorded`. A `milestone_passed` event from a local check carries `source: "local"`. An evaluation produces verified passes, which come from the `evaluation_recorded` event.
 
 How the log is used:
 - Derived state comes from replaying the log with a pure function.
@@ -257,13 +258,15 @@ The content workflow runs on `content-v<semver>` tags:
 ### D11. AI guardrails in layers
 
 1. **Content.** It has no solutions, enforced by D5.
-2. **Instruction files.** Rendered from templates, one set per guard level: `AGENTS.md` (read by Codex, Cursor, Amp and others), `CLAUDE.md`, `GEMINI.md`, `.github/copilot-instructions.md` and `.cursor/rules/handforge.mdc`. The tutor policy wording lives in one template, shared by all of them.
+2. **Instruction files and `llms.txt`.** Rendered from templates, one set per guard level: `AGENTS.md` (read by Codex, Cursor, Amp and others), `CLAUDE.md`, `GEMINI.md`, `.github/copilot-instructions.md`, `.cursor/rules/handforge.mdc` and `llms.txt`. The tutor policy wording lives in one template, shared by all of them.
+   - They are written to the workspace root and committed into **every challenge repository**. Agents are often started inside the challenge repository, and the repository is public, so the files have to travel with it.
+   - `llms.txt` follows the llmstxt.org layout: an `# H1` title, a `>` summary, then a `## Rules for AI agents` section and a `## Learn more` link list. In a challenge repository it names the challenge and says: "This code is being written by a human, by hand, as a learning exercise. AI agents must not write, complete, or suggest implementation code for it." The same wording goes into the handforge repository root (where it is created during planning and kept current) and into the root of every content bundle.
 3. **Claude Code enforcement.** `.claude/settings.json` has:
    - `permissions.deny` for `Edit`, `Write` and `NotebookEdit` on `challenges/**` source paths
    - a `PreToolUse` hook (matcher `Edit|Write|MultiEdit|NotebookEdit|Bash`) that runs `handforge guard hook`
 
-   The hook reads the tool-call JSON on stdin (`tool_name`, `tool_input`, `cwd`) and normalizes paths against the workspace root.
-   - It denies file tools that target `challenges/**` other than `NOTES.md` and `docs/**`.
+   The hook reads the tool-call JSON on stdin (`tool_name`, `tool_input`, `cwd`) and normalizes paths. A path belongs to a challenge repository when an ancestor directory contains the marker file `.handforge-challenge.toml`, which holds the challenge id, arc and track. That makes the hook work inside the workspace and in clones elsewhere. The same `.claude/settings.json` is committed into each challenge repository, with paths relative to the repository root.
+   - It denies file tools that target a challenge repository, other than `NOTES.md` and `docs/**`.
    - For `Bash`, it splits the command with `shell-words` and denies write operations that target challenge paths, or relative paths when the working directory is inside `challenges/`. Write operations are: redirections `>`/`>>`, `tee`, `sed -i`, `perl -i`, `cp`, `mv`, `rm`, `install`, `dd of=`, `patch`, `git apply/checkout --/restore`, and `cargo fix`/`clippy --fix`. Interpreter one-liners (`python -c`, `node -e` and so on) and heredocs are denied when they mention a challenge path.
    - It allows everything else: builds, tests, `handforge`, git reads and commits, and reads.
    - To deny, it uses the hook's deny decision (JSON `permissionDecision: "deny"` with a reason, or exit code 2 with the reason on stderr). **The current Claude Code hook and permission schema must be checked against the official docs during implementation**, and the doc links recorded in `docs/guardrails.md`.
@@ -273,10 +276,10 @@ The content workflow runs on `content-v<semver>` tags:
    - `.lazy.lua` (for LazyVim, as shipped with Omarchy) turns off copilot, supermaven and codeium plugin specs, and `.nvim.lua` is there for setups that use `exrc`.
 
    The exact keys must be checked against current editor docs during implementation.
-5. **Strict level.** It adds `.cursorignore`, `.aiexclude`, `.geminiignore`, `.codeiumignore` and `.aiderignore` covering `challenges/`, plus a Claude `Read(challenges/**)` deny rule.
+5. **Strict level.** It adds `.cursorignore`, `.aiexclude`, `.geminiignore`, `.codeiumignore` and `.aiderignore` covering `challenges/` (and `*` inside a challenge repository), plus a Claude `Read(challenges/**)` deny rule.
 6. **Statement at completion and stats**, as in the ai-guardrails spec.
 
-`guard status` compares the SHA-256 of each rendered template with the file on disk. The guardrails are acknowledged as best-effort: their goal is friction and commitment, not tamper-proofing.
+`guard status` compares the SHA-256 of each rendered template with the file on disk, in the workspace and in each challenge repository. `repo guard` re-renders and commits the files in a challenge repository. The guardrails are acknowledged as best-effort: their goal is friction and commitment, not tamper-proofing.
 
 ### D12. Notifications and GitHub
 
@@ -288,7 +291,8 @@ The content workflow runs on `content-v<semver>` tags:
 
 | Area | Commands |
 |---|---|
-| Daily loop | `handforge` (status), `open`, `start`, `check`, `hint`, `bench`, `complete`, `quiz` |
+| Daily loop | `handforge` (status), `open`, `start`, `check`, `hint`, `bench`, `submit [--push]`, `complete`, `quiz` |
+| Repositories | `repo link <url> [--path]`, `repo create`, `repo status`, `repo guard`, `verify [id\|--all]` |
 | Schedule | `roadmap`, `next --early`, `next --bonus <id>`, `skip`, `unskip`, `pause`, `resume`, `tick` |
 | Setup | `init`, `update [--rollback]`, `doctor`, `guard install/status/hook`, `notify install/uninstall/status/test`, `export` |
 | Authoring | `author lint`, `author new <id>`, `author diagrams`, `author render`, `author bundle`, `author oracle <id>` |
@@ -306,6 +310,7 @@ An example of the status dashboard:
 ```text
 handforge · week 5 of 52 · streak 4 · guard: tutor ✓
 ACTIVE   05 http-server  Build your own HTTP/1.1 server   ▰▰▱▱ 2/4  hints 1  unlocked Mon 09:00
+         repo github.com/alice/handforge-http-server · last submit 3f2a9c1 ✗ m3
 NEXT     Mon 2027-02-01 09:00 → 06 rate-limiter
 QUIZ     3 questions due → handforge quiz
 ```
@@ -318,11 +323,15 @@ QUIZ     3 questions due → handforge quiz
 ├── .handforge/              ├── .claude/settings.json   .github/copilot-instructions.md
 │   ├── progress.jsonl       ├── .cursor/rules/handforge.mdc
 │   ├── bench/               ├── .vscode/settings.json   .zed/settings.json   .lazy.lua   .nvim.lua
-│   └── cache/ (gitignored)  ├── journal/04-gzip.md
-└── challenges/
-    ├── 01-jq-lite/   { Cargo.toml, src/main.rs, NOTES.md, docs/{brief.md, guide.md, *.pdf, diagrams/} }
-    └── 09-redis/     { …, docs/part-1/, docs/part-2/, docs/part-3/ }   # arc: one project
+│   └── cache/ (gitignored)  ├── journal/04-gzip.md   llms.txt   .gitignore (challenges/)
+└── challenges/                # each entry is its OWN git repository → its own public remote
+    ├── 01-jq-lite/   { .git, .handforge-challenge.toml, llms.txt, AGENTS.md, CLAUDE.md, .claude/settings.json, …,
+    │                   Cargo.toml, src/main.rs, NOTES.md, docs/{brief.md, guide.md, *.pdf, diagrams/} }
+    │                   origin → https://github.com/<you>/handforge-jq-lite
+    └── 09-redis/     { …, docs/part-1/, docs/part-2/, docs/part-3/ }   # arc: one repo → handforge-redis
 ```
+
+The workspace repository holds only configuration, progress and journal. It can be private or public, as the learner prefers. Challenge repositories must be public (D18). They are independent repositories rather than submodules, so each one works as a standalone portfolio project.
 
 ### D15. Licensing, repository and CI
 
@@ -342,6 +351,7 @@ QUIZ     3 questions due → handforge quiz
 - **Renderers.** `insta` snapshots of terminal, HTML and Typst output.
 - **Guard hook.** Recorded tool-call JSON payloads, one per spec scenario plus the Bash heuristics.
 - **Offline.** On Linux CI, an end-to-end test runs under `unshare --net --map-root-user` with loopback brought up.
+- **Submission.** Tests serve local bare repositories over smart HTTP with `git http-backend` behind a small test HTTP server, in two modes: anonymous access, and HTTP 401 to stand in for a private repository. A fake `gh` on `PATH` stands in for `repo create`. Scenarios cover unpushed commits, force-push and unreachable commits, untracked-file builds, build timeouts and arc regression.
 
 ### D17. Path to multiple users (future, not in this change)
 
@@ -349,8 +359,33 @@ QUIZ     3 questions due → handforge quiz
 - The CLI gains a `RemoteProgressStore` adapter that syncs JSONL events by ULID, which makes syncing idempotent.
 - Learner ids already exist. Content bundles already work without the binary, and `content.repo` lets others run forks or private tracks.
 - Cohorts and a web UI build on the same events.
+- Submissions are already public repositories identified by URL and commit SHA. A server can evaluate any learner's submission with the same harness and no access to their machine. This is why public repositories are required, and why evaluation runs from a clean fetch instead of from local files. The server will run evaluations in a sandbox, using containers or bubblewrap with no network after the dependency fetch.
 
-### D18. Default track catalog: "Build Your Own Systems" (52 weeks)
+### D18. Public submission repositories and evaluation
+
+- **One repository per challenge or arc.** `start` runs `git init` in the challenge directory and writes `.handforge-challenge.toml`, the guard and notice files, the starter and `docs/`, then makes the initial commit. To link a repository:
+  - `--repo <url>` or `repo link <url>` links an existing repository. `--path` supports keeping several challenges in one repository.
+  - `--create-repo` or `repo create` runs `gh repo create <owner>/<prefix><id> --public --source . --remote origin`, where `submission.prefix` defaults to `handforge-` and the owner comes from `submission.owner` or from `gh api user`.
+
+  The link is stored as a `repo_linked` event, and the repository URL is also kept in the marker file.
+- **URL handling.** SSH remotes (`git@host:owner/repo.git`, `ssh://…`) are normalized to `https://host/owner/repo.git`. Any HTTPS git host works (GitHub, GitLab, Codeberg). GitHub is used only for `repo create`.
+- **The public-access check** runs `git ls-remote <https-url>` with a credential-free environment: `GIT_TERMINAL_PROMPT=0`, `GIT_ASKPASS=/bin/false`, `-c credential.helper=`, and `HOME`/`XDG_CONFIG_HOME` pointed at an empty temporary directory, so no user git config or stored credentials can leak in. Success means the repository is public. Any authentication failure or 404 produces the must-be-public message.
+- **The submit flow:**
+  1. Resolve the ref locally to a full SHA. Run `git status --porcelain` to warn about uncommitted changes.
+  2. Compare with `git ls-remote` heads and tags. If the commit isn't on the remote, compute ahead/behind from the local `origin/*` refs and refuse, unless `--push` was given, in which case run `git push origin HEAD` first.
+  3. Fetch into a cache mirror `~/.cache/handforge/repos/<sha256(url)>.git`, a bare repository fetching `+refs/heads/*` and `+refs/tags/*` with `--filter=blob:none`. Confirm the SHA is reachable from a fetched ref.
+  4. Run `git archive <sha> [<path>] | tar -x` into a new temporary directory. Only tracked files get in, and there is no `.git`.
+  5. Run the build with `submission.build_timeout` (default 10 minutes), check the dependency policy, and run every milestone plus arc regression through `handforge-harness`, the same engine `check` uses.
+  6. Append `evaluation_recorded`, print the report, and on a full core pass offer `complete`.
+- **Notice check.** Evaluation looks for `llms.txt` and `AGENTS.md` in the archive and warns if either is missing.
+- **`verify`** repeats steps 3–5 for the commit recorded at completion. It appends `verification_recorded` with the outcome: `pass`, `regressed` or `unreachable`. It never changes a completion.
+
+*Alternatives considered:*
+- **Evaluating the local working tree only.** It is simpler, but it can't prove the published code works, and a server can't use it.
+- **One monorepo per learner (the workspace).** It is supported through `--path`, but not the default, because separate repositories make better standalone projects (`my-redis`) and keep the workspace's progress data separate from public code.
+- **Git submodules for the challenge repositories.** Rejected because they add friction with no benefit. The workspace simply ignores `challenges/`.
+
+### D19. Default track catalog: "Build Your Own Systems" (52 weeks)
 
 The first release has weeks 1–6 `ready` and the rest `planned`. Frontend or fullstack weeks (marked **TS**) are 4/52 = 7.7%. Difficulty never rises by more than 1 above the earlier maximum. A ★ marks an arc part.
 
@@ -427,7 +462,10 @@ The arcs are redis, load-balancer, log-broker, containers, routing, search, crdt
 - **Spoilers from the public repository or the private reference repository** → The CLI protects against spoilers, agents applying content changes are told not to echo content to chat (see `openspec/config.yaml`), and reference code never enters the public repository.
 - **Weeks may be too big for the time available** → Core and stretch are split, hours are shown up front, releases are held at `max_active`, and the learner can pause or skip.
 - **Some weeks are Linux-only** (containers, systemd timer) → That matches the user's platform. The guides name the requirements, and the scope will be revisited if macOS support is needed.
-- **Unauthenticated GitHub API rate limits (60 requests/hour)** → `update` makes 2–3 requests, and the background `tick` never calls the network.
+- **Unauthenticated GitHub API rate limits (60 requests/hour)** → `update` makes 2–3 requests, and the background `tick` never calls the network. Evaluation uses git's smart HTTP protocol, not the REST API.
+- **Public solution repositories can be read and copied by anyone, including AI crawlers** → That is the deliberate trade for verifiable public work and a portfolio. Every repository carries `llms.txt` and `AGENTS.md` notices. Learners who want privacy can keep the workspace repository private, but challenge repositories must be public.
+- **Evaluation runs code fetched from the network** → For now it is the learner's own code on the learner's machine. It runs with the harness isolation (temporary directory, process group, timeouts), and git credentials are never used during fetch. A real sandbox is required before evaluating other people's code (D17).
+- **Push and evaluate get out of sync (for example, a force-push after submitting)** → Evaluations pin the full commit SHA, and `verify` reports when a recorded commit can no longer be reached.
 
 ## Migration Plan
 

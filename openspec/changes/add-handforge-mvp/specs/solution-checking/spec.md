@@ -2,12 +2,12 @@
 
 ## Purpose
 
-Verifies the learner's hand-written solution against each milestone's acceptance checks by treating the program as a black box. Feedback is precise but never shows how to implement the solution.
+Verifies the learner's hand-written solution against each milestone's acceptance checks by treating the program as a black box. Local checks give quick feedback while the learner works, and the same harness runs the official evaluation of the published repository. Feedback is precise but never shows how to implement the solution.
 
 ## ADDED Requirements
 
 ### Requirement: Check command
-`handforge check` SHALL build the current challenge and run the checks for the first core milestone that hasn't passed. Checks for milestones that already passed SHALL run again as regression checks. `--milestone <id>` SHALL run one milestone and `--all` SHALL run every milestone, including stretch ones. The challenge is taken from the current directory or from `--challenge <id>`.
+`handforge check` SHALL build the local working tree and run the checks for the first core milestone that hasn't passed. Passed milestones SHALL run again as regression checks. `--milestone <id>` SHALL run one milestone and `--all` SHALL run every milestone, including stretch ones. The challenge comes from the current directory or `--challenge <id>`. Local results show progress but SHALL NOT complete a challenge.
 
 #### Scenario: Default milestone selection
 - **GIVEN** milestones `m1` and `m2` have passed and `m3` is the next core milestone
@@ -122,17 +122,6 @@ For arc part `n`, the checks SHALL include the core checks of every earlier part
 - **GIVEN** `bench.scale = 0.5`
 - **WHEN** a 50,000 operations per second threshold is evaluated
 - **THEN** the effective threshold is 25,000 operations per second, and the report states the scale used
-
-### Requirement: Completion
-`handforge complete [id]` SHALL succeed only when every core milestone of the challenge has a recorded pass. It SHALL then record a completion event and continue with the completion attestation and the retrospective.
-
-#### Scenario: Core milestone missing
-- **WHEN** the learner runs `handforge complete` while core milestone `m3` has not passed
-- **THEN** the command refuses, lists `m3` as the remaining milestone, and exits non-zero
-
-#### Scenario: All core milestones passed
-- **WHEN** every core milestone has passed and the learner runs `handforge complete`
-- **THEN** a completion event is recorded and the challenge is no longer active
 
 ### Requirement: Machine-readable results
 `handforge check --json` and `handforge bench --json` SHALL print results as JSON with per-case status, timings and failure details. The exit status SHALL be zero only when every selected case passes.

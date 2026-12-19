@@ -9,8 +9,9 @@ Every challenge comes with:
 - **A brief.** It covers the story, requirements, concrete examples, the topics covered, how real companies use this in production, and the interview questions it prepares you for.
 - **A step-by-step guide with illustrations.** It explains concepts, design sketches and pitfalls, and **never gives you solution code**. Read it in the terminal, as HTML or as a PDF.
 - **Progressive hints** you unlock one at a time.
-- **Black-box acceptance checks and benchmarks** for each milestone.
-- **AI guardrails** in your workspace. AI assistants may explain and tutor, but they can't write your code.
+- **Black-box acceptance checks and benchmarks** for each milestone. Run them locally with `handforge check` for quick feedback.
+- **Evaluation of your public repository.** Each challenge lives in its own public git repository. `handforge submit` fetches the commit you pushed, builds it from a clean checkout and runs the full suite. A challenge is complete only when your published code passes.
+- **AI guardrails** in your workspace and in every challenge repository, including an [`llms.txt`](llms.txt) notice. AI assistants may explain and tutor, but they can't write your code.
 
 The focus is systems design, algorithms and optimization, the skills that matter in production and in interviews. At least 90% of challenges are backend/systems work in Rust; a few are TypeScript frontends.
 
@@ -19,7 +20,7 @@ The focus is systems design, algorithms and optimization, the skills that matter
 🚧 **Specification phase.** The full spec is in [`openspec/changes/add-handforge-mvp/`](openspec/changes/add-handforge-mvp/):
 
 - [proposal](openspec/changes/add-handforge-mvp/proposal.md): why and what
-- [specs](openspec/changes/add-handforge-mvp/specs/): behavior contracts for 10 capabilities
+- [specs](openspec/changes/add-handforge-mvp/specs/): behavior contracts for 11 capabilities
 - [design](openspec/changes/add-handforge-mvp/design.md): architecture and the 52-week catalog
 - [tasks](openspec/changes/add-handforge-mvp/tasks.md): the implementation plan
 

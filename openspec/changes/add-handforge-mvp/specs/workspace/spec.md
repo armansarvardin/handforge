@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Gives the learner one local, git-tracked workspace. Challenges are scaffolded there, solutions are written there by hand, and progress is recorded there in a portable format that will last.
+Gives the learner one local, git-tracked workspace. Challenges are scaffolded there, each as its own git repository that will be published, solutions are written there by hand, and progress is recorded there in a portable format that will last.
 
 ## ADDED Requirements
 
@@ -10,14 +10,14 @@ Gives the learner one local, git-tracked workspace. Challenges are scaffolded th
 `handforge init [path]` SHALL create a workspace at the path, by default `~/handforge`. A workspace contains:
 - the files `handforge.toml` (configuration), `.handforge/progress.jsonl` (progress log) and `README.md`
 - the directories `challenges/` and `journal/`
-- the AI guard files for the configured guard level
+- the AI guard files for the configured guard level, plus `llms.txt`
 
-The command SHALL also initialize a git repository with an initial commit.
+The command SHALL also initialize a git repository with an initial commit. That repository SHALL ignore `challenges/`, because every challenge is its own repository.
 
 #### Scenario: Fresh workspace
 - **WHEN** the learner runs `handforge init ~/handforge --yes` and the directory does not exist
-- **THEN** the directory is created with the configuration, progress log, README, `challenges/`, `journal/` and guard files
-- **AND** it is a git repository with one commit containing those files
+- **THEN** the directory is created with the configuration, progress log, README, `challenges/`, `journal/`, guard files and `llms.txt`
+- **AND** it is a git repository with one commit containing those files, whose `.gitignore` excludes `challenges/`
 
 #### Scenario: Non-empty directory that is not a workspace
 - **WHEN** the learner runs `handforge init` on a non-empty directory that has no `handforge.toml`
@@ -56,19 +56,25 @@ If none of these is a workspace, commands SHALL print an error suggesting `handf
 - **THEN** the command prints an error suggesting `handforge init` and exits non-zero
 
 ### Requirement: Configuration file
-`handforge.toml` SHALL hold: learner name and id, track, time zone, release weekday and time, `max_active`, viewer, default language, guard level, the content source, notification settings, git options and benchmark scale. Invalid values SHALL be reported with the key, the bad value and the allowed values.
+`handforge.toml` SHALL hold: learner name and id, track, time zone, release weekday and time, `max_active`, viewer, default language, guard level, the content source, notification settings, git options, submission settings (repository owner, name prefix, build time limit) and benchmark scale. Invalid values SHALL be reported with the key, the bad value and the allowed values.
 
 #### Scenario: Invalid weekday
 - **WHEN** `handforge.toml` contains `release_day = "funday"`
 - **THEN** every command fails with an error naming `release_day`, the value `funday`, and the allowed values `mon` through `sun`
 
 ### Requirement: Scaffolding a challenge
-`handforge start [id] [--lang <language>]` SHALL scaffold an unlocked challenge in `challenges/<nn>-<slug>/`, where `nn` is the learner's own unlock sequence number. By default it scaffolds the oldest unlocked challenge that hasn't been started yet. The command copies the starter template for the chosen language, copies the brief, guide, diagrams and PDFs into `docs/`, creates `NOTES.md`, and records a started event.
+`handforge start [id] [--lang <language>]` SHALL scaffold an unlocked challenge as its own git repository in `challenges/<nn>-<slug>/`. `nn` is the learner's own unlock sequence number. By default it scaffolds the oldest unlocked challenge that hasn't been started. The repository holds the starter, a handforge marker file, `docs/`, `NOTES.md`, and guard and notice files. All of these go into an initial commit, and a started event is recorded.
 
 #### Scenario: Starting week one in Rust
 - **WHEN** the learner runs `handforge start` with `jq-lite` unlocked and not started
-- **THEN** `challenges/01-jq-lite/` is created with `Cargo.toml`, `src/main.rs`, `NOTES.md` and `docs/` containing the brief, guide and diagrams
+- **THEN** `challenges/01-jq-lite/` is created as a git repository with `Cargo.toml`, `src/main.rs`, `NOTES.md`, the handforge marker file, `llms.txt`, the agent instruction files and `docs/` containing the brief, guide and diagrams
 - **AND** the only body in `src/main.rs` is a `todo!()` placeholder
+- **AND** the repository has one commit containing these files
+
+#### Scenario: No public repository linked yet
+- **WHEN** the learner runs `handforge start` without `--repo` or `--create-repo`, in non-interactive mode
+- **THEN** the challenge is scaffolded without a linked repository
+- **AND** the output reminds the learner that `handforge submit` needs a public repository, linked with `handforge repo link` or created with `handforge repo create`
 
 #### Scenario: Locked challenge refused
 - **WHEN** the learner runs `handforge start redis-protocol` before it is unlocked
@@ -79,7 +85,7 @@ If none of these is a workspace, commands SHALL print an error suggesting `handf
 - **THEN** the command lists the supported languages and exits non-zero
 
 ### Requirement: Arc continuation
-Starting a later part of an arc SHALL reuse the arc's existing project directory. It SHALL add that part's documents under `docs/part-<n>/` without changing the learner's files. If no earlier part exists, the arc's base starter SHALL be scaffolded, with a warning.
+Starting a later part of an arc SHALL reuse the arc's existing project directory and repository. It SHALL add that part's documents under `docs/part-<n>/` without changing the learner's files. If no earlier part exists, the arc's base starter SHALL be scaffolded, with a warning.
 
 #### Scenario: Starting part two of an arc
 - **GIVEN** the learner completed `redis-protocol` in `challenges/09-redis/`
@@ -115,7 +121,7 @@ Progress SHALL be stored in `.handforge/progress.jsonl`, one JSON event per line
 - **THEN** the event's `learner_id` equals the id stored in `handforge.toml`
 
 ### Requirement: Optional auto-commit
-When `git.auto_commit = true`, each newly passed milestone SHALL create a git commit of the challenge directory with the message `handforge: <challenge-id> <milestone-id> passed`. Auto-commit SHALL be off by default, and handforge SHALL never push.
+When `git.auto_commit = true`, each milestone that passes locally for the first time SHALL create a commit in the challenge repository, with the message `handforge: <challenge-id> <milestone-id> passed`. Auto-commit SHALL be off by default. handforge SHALL push only when the learner runs `handforge submit --push`.
 
 #### Scenario: Milestone passed with auto-commit on
 - **GIVEN** `git.auto_commit = true`
