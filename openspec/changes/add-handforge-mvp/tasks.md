@@ -2,9 +2,9 @@
 
 ## 1. Repository and project setup
 
-- [ ] 1.1 Create the Cargo workspace with `crates/handforge-core`, `crates/handforge-content`, `crates/handforge-harness` and `crates/handforge-cli` (binary `handforge`), using edition 2024 and a `rust-toolchain.toml` pinned to stable. Verify that `cargo build --workspace` succeeds and `cargo run -p handforge-cli -- --version` prints the version.
-- [ ] 1.2 Add `LICENSE-MIT`, `LICENSE-APACHE`, `curriculum/LICENSE` (CC BY-SA 4.0), `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md` and a `.gitignore`, and expand `README.md` (what and why, install, quickstart, AI policy, license). Verify that the files exist and the README links resolve.
-- [ ] 1.3 Add contributor agent guidance (root `AGENTS.md` and `CLAUDE.md`): no solution code in `curriculum/`, no reference solutions in this repository, don't echo hint or guide text into chat, and run lint before committing. Keep the root `llms.txt` (created during planning) consistent with them. Verify that the three files exist and agree, and that `llms.txt` satisfies the handforge-repository scenario in `specs/ai-guardrails/spec.md`.
+- [x] 1.1 Create the Cargo workspace with `crates/handforge-core`, `crates/handforge-content`, `crates/handforge-harness` and `crates/handforge-cli` (binary `handforge`), using edition 2024 and a `rust-toolchain.toml` pinned to stable. Verify that `cargo build --workspace` succeeds and `cargo run -p handforge-cli -- --version` prints the version.
+- [x] 1.2 Add `LICENSE-MIT`, `LICENSE-APACHE`, `curriculum/LICENSE` (CC BY-SA 4.0), `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md` and a `.gitignore`, and expand `README.md` (what and why, install, quickstart, AI policy, license). Verify that the files exist and the README links resolve.
+- [x] 1.3 Add contributor agent guidance (root `AGENTS.md` and `CLAUDE.md`): no solution code in `curriculum/`, no reference solutions in this repository, don't echo hint or guide text into chat, and run lint before committing. Keep the root `llms.txt` (created during planning) consistent with them. Verify that the three files exist and agree, and that `llms.txt` satisfies the handforge-repository scenario in `specs/ai-guardrails/spec.md`.
 - [ ] 1.4 Add `.github/workflows/ci.yml`. On Linux it runs `cargo fmt --check`, `cargo clippy --workspace -- -D warnings` and `cargo test --workspace`; on macOS it runs `cargo build`. Verify that the workflow passes on GitHub after the push.
 
 ## 2. Core domain model (`handforge-core`)

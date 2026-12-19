@@ -1,0 +1,14 @@
+[package]
+name = "handforge-content"
+description = "handforge content: track loading, lint, rendering, bundles, authoring plan"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+rust-version.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
