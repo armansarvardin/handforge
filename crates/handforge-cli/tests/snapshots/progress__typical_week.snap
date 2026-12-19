@@ -1,0 +1,10 @@
+---
+source: crates/handforge-cli/tests/progress.rs
+expression: text
+---
+handforge · track systems · content dev · guard: tutor ✓
+ACTIVE   01 alpha  Build alpha  unlocked Sat 2027-01-02 10:00
+         challenges/01-alpha · 1/2 milestones (1 local, 1 verified) · 1 hint
+         <git>/alice/alpha.git · last submit <sha> incomplete
+NEXT     Mon 2027-01-11 09:00 → Build beta (`beta`)
+STREAK   0 weeks · longest 0

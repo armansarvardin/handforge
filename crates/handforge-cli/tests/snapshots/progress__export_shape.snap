@@ -1,0 +1,94 @@
+---
+source: crates/handforge-cli/tests/progress.rs
+expression: s
+---
+schema_version: number
+exported_at: string
+handforge_version: string
+learner: object
+  id: string
+  name: string
+track: string
+content_version: string
+release: object
+  init_at: string
+  timezone: string
+challenges: array of
+  id: string
+  seq: number
+  unlocked_at: string
+  unlock_reason: string
+  started: object
+    at: string
+    dir: string
+    language: string
+  completed: object
+    at: string
+    ai_use: string
+    pledge: bool
+    repo_url: string
+    path: null
+    commit: string
+  skipped: bool
+  local_passes: array (empty)
+  verified_passes: array of
+    string
+  hints: object
+    m1: number
+  repo: object
+    url: string
+    path: null
+  evaluations: array of
+    at: string
+    url: string
+    path: null
+    commit: string
+    content_version: string
+    milestones: array of
+      milestone: string
+      core: bool
+      passed: bool
+      cases_passed: number
+      cases_total: number
+    bench: array (empty)
+    verdict: string
+  verifications: array (empty)
+  issue: null
+  title: string
+  status: string
+  hints_used: number
+stats: object
+  completed: number
+  skipped: number
+  on_time: number
+  on_time_rate: number
+  streak: object
+    current: number
+    longest: number
+  hints_used: number
+  hand_written: number
+  generated_code: number
+  hand_written_streak: number
+  verifiable: number
+  unverifiable: number
+  coverage: array of
+    skill_area: string
+    covered: number
+    total: number
+  difficulty_over_time: array of
+    completed_at: string
+    challenge: string
+    title: string
+    difficulty: number
+quiz: object
+  cards: array of
+    challenge: string
+    question: number
+    box: number
+    interval_days: number
+    due: string
+  grades: array of
+    at: string
+    challenge: string
+    question: number
+    remembered: bool

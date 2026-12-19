@@ -1,0 +1,14 @@
+---
+source: crates/handforge-cli/tests/progress.rs
+expression: text
+---
+handforge · track systems · content dev · guard: tutor ✓
+ACTIVE   01 alpha  Build alpha  unlocked Sat 2027-01-02 10:00
+         not started → `handforge start alpha`
+ACTIVE   02 beta  Build beta  unlocked Mon 2027-01-11 09:00
+         not started → `handforge start beta`
+ACTIVE   03 kv-proto  Build kv-proto  unlocked Mon 2027-01-18 09:00
+         not started → `handforge start kv-proto`
+NEXT     Mon 2027-01-25 09:00 → Build kv-persist (`kv-persist`)
+STREAK   0 weeks · longest 0
+WARN     fewer than three ready challenges remain after `kv-proto` in the installed content (2 ready); run `handforge update`

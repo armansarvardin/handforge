@@ -44,6 +44,9 @@ git push                      # publish your work
 handforge submit              # evaluate the pushed commit from a clean checkout
 handforge complete            # record completion, the hand-written statement and a retro
 handforge verify --all        # re-evaluate completed work against the installed checks
+handforge quiz                # spaced-repetition review of completed challenges
+handforge stats               # on-time rate, streaks, hand-written completions, coverage
+handforge export --json       # your full progress as versioned JSON, for backup
 handforge notify install      # optional: a systemd timer that announces each weekly release
 ```
 

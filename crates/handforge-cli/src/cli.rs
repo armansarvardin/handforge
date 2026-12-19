@@ -64,6 +64,12 @@ pub enum Command {
     Hint(HintArgs),
     /// Show the whole track by tier, with projected release dates.
     Roadmap(RoadmapArgs),
+    /// Show completion, streak, hint, AI-use and coverage statistics.
+    Stats(StatsArgs),
+    /// Review the questions of completed challenges that are due.
+    Quiz(QuizArgs),
+    /// Print your full progress as versioned JSON (for backup or syncing).
+    Export(ExportArgs),
     /// Install and check the AI guard files, and run the Claude Code hook.
     #[command(subcommand)]
     Guard(GuardCommand),
@@ -72,6 +78,27 @@ pub enum Command {
     /// Tools for curriculum authors.
     #[command(subcommand)]
     Author(AuthorCommand),
+}
+
+#[derive(Debug, Args)]
+pub struct StatsArgs {
+    /// Print JSON.
+    #[arg(long)]
+    pub json: bool,
+}
+
+#[derive(Debug, Args)]
+pub struct QuizArgs {
+    /// Review at most this many questions.
+    #[arg(long, value_name = "N")]
+    pub limit: Option<usize>,
+}
+
+#[derive(Debug, Args)]
+pub struct ExportArgs {
+    /// Print JSON (the only export format).
+    #[arg(long)]
+    pub json: bool,
 }
 
 #[derive(Debug, Args)]

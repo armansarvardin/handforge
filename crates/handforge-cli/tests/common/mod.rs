@@ -60,6 +60,37 @@ impl Env {
     /// A `handforge` command at time `now`, run in `cwd`.
     pub fn cmd_at(&self, now: &str, cwd: &Path) -> Command {
         let mut c = Command::cargo_bin("handforge").unwrap();
+        self.isolate(&mut c, now, cwd);
+        c
+    }
+
+    /// Whether `unshare --net --map-root-user` works here. Without it the
+    /// offline tests are skipped, unless `HANDFORGE_REQUIRE_UNSHARE=1` (set
+    /// in CI) makes that a failure.
+    pub fn can_unshare() -> bool {
+        let ok = StdCommand::new("unshare")
+            .args(["--net", "--map-root-user", "sh", "-c", "ip link set lo up"])
+            .status()
+            .is_ok_and(|s| s.success());
+        if !ok && std::env::var("HANDFORGE_REQUIRE_UNSHARE").is_ok_and(|v| v == "1") {
+            panic!("unshare --net --map-root-user is required (HANDFORGE_REQUIRE_UNSHARE=1)");
+        }
+        ok
+    }
+
+    /// Like [`Env::cmd_at`], but in a new network namespace with only
+    /// loopback up: no network access.
+    pub fn offline_at(&self, now: &str, cwd: &Path) -> Command {
+        let bin = assert_cmd::cargo::cargo_bin("handforge");
+        let mut c = Command::new("unshare");
+        c.args(["--net", "--map-root-user", "sh", "-c"])
+            .arg("ip link set lo up && exec \"$0\" \"$@\"")
+            .arg(bin);
+        self.isolate(&mut c, now, cwd);
+        c
+    }
+
+    fn isolate(&self, c: &mut Command, now: &str, cwd: &Path) {
         c.current_dir(cwd)
             .env_clear()
             .env("PATH", std::env::var_os("PATH").unwrap())
@@ -77,7 +108,6 @@ impl Env {
             .env("RUSTUP_HOME", real_tool_home("RUSTUP_HOME", ".rustup"))
             .env("CARGO_HOME", real_tool_home("CARGO_HOME", ".cargo"))
             .env("HANDFORGE_NOW", now);
-        c
     }
 
     /// A command at `now` that uses the release channel at `api` (no

@@ -34,12 +34,20 @@ jobs:
           curl -fsSL "https://github.com/typst/typst/releases/download/v${TYPST_VERSION}/typst-x86_64-unknown-linux-musl.tar.xz" | tar -xJ -C "$RUNNER_TEMP"
           echo "$RUNNER_TEMP/typst-x86_64-unknown-linux-musl" >> "$GITHUB_PATH"
           "$RUNNER_TEMP/typst-x86_64-unknown-linux-musl/typst" --version
+      - name: Allow unprivileged user namespaces
+        # The offline test runs handforge under `unshare --net --map-root-user`;
+        # Ubuntu 24.04 blocks unprivileged user namespaces through AppArmor.
+        run: |
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
+          unshare --net --map-root-user sh -c 'ip link set lo up' && echo "unshare works"
       - name: cargo fmt
         run: cargo fmt --all --check
       - name: cargo clippy
         run: cargo clippy --workspace --all-targets -- -D warnings
       - name: cargo test
         run: cargo test --workspace
+        env:
+          HANDFORGE_REQUIRE_UNSHARE: "1"
       - name: handforge author lint
         run: |
           if [ -f curriculum/systems/track.toml ]; then

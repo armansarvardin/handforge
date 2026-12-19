@@ -189,7 +189,12 @@ pub fn run(g: &Global, a: SubmitArgs) -> Result<ExitCode> {
         }
     }
     // Must be public before anything is fetched or built.
-    remote::ls_remote(&link.url).map_err(|e| e.to_error())?;
+    remote::ls_remote(&link.url).map_err(|e| match e {
+        remote::AccessError::Unreachable { url, detail } => refused(format!(
+            "evaluation needs to fetch the public repository {url}, but it cannot be reached ({detail}). Connect to the network and run `handforge submit` again; nothing was evaluated"
+        )),
+        other => other.to_error(),
+    })?;
     let mirror = Mirror::fetch(&link.url)?;
     if !mirror.reachable(&sha) {
         let n = Git::count_unpushed(dir, &sha);

@@ -514,12 +514,17 @@ pub fn stats(
                 .hand_written()
         })
         .count() as u32;
+    // Unverifiable: no recorded repository and commit to re-evaluate, or the
+    // latest verification could not reach the repository.
     let unverifiable = completed
         .iter()
         .filter(|c| {
-            c.verifications
-                .last()
-                .is_some_and(|v| v.outcome == VerificationOutcome::Unreachable)
+            let done = c.completed.as_ref().expect("filtered");
+            done.repo_url.is_none()
+                || done.commit.is_none()
+                || c.verifications
+                    .last()
+                    .is_some_and(|v| v.outcome == VerificationOutcome::Unreachable)
         })
         .count() as u32;
     let (current_streak, longest_streak) = streaks(p, now);

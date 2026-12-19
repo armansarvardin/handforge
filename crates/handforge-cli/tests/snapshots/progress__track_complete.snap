@@ -1,0 +1,8 @@
+---
+source: crates/handforge-cli/tests/progress.rs
+expression: text
+---
+handforge · track systems · content dev · guard: tutor ✓
+DONE     track complete · 1 completed, 1 skipped · on time 100% · longest streak 1 · `handforge stats`
+QUIZ     2 questions due → `handforge quiz`
+STREAK   1 week · longest 1
