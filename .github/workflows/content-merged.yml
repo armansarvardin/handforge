@@ -69,6 +69,7 @@ jobs:
       issues: write
       actions: write
     env:
+      GH_REPO: ${{ github.repository }}
       BRANCH: ${{ needs.find.outputs.branch }}
       PR: ${{ needs.find.outputs.pr }}
       MERGE_SHA: ${{ github.sha }}

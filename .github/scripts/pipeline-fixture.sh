@@ -13,6 +13,8 @@
 #                             double (a one-line shell program), not a solution
 #
 # Usage: pipeline-fixture.sh DIR
+# FIXTURE_HARNESS=<kind> gives the planned toy-kv a harness kind instead of
+# `cli`; an unsupported kind (`udp`) blocks the plan at week 1.
 set -euo pipefail
 
 dir="${1:?usage: pipeline-fixture.sh DIR}"
@@ -70,7 +72,8 @@ EOF
 # At the base, toy-kv is only its planned catalog entry.
 rm -rf "$track/challenges/toy-kv"
 mkdir -p "$track/challenges/toy-kv"
-sed 's/^status = "ready"/status = "planned"/' "$pkg/challenge.toml" > "$track/challenges/toy-kv/challenge.toml"
+sed -e 's/^status = "ready"/status = "planned"/' -e "s/^harness = \[\"cli\"\]/harness = [\"${FIXTURE_HARNESS:-cli}\"]/" \
+  "$pkg/challenge.toml" > "$track/challenges/toy-kv/challenge.toml"
 
 # The reference test double, with the project files the dependency policy reads.
 dbl="$dir/reference-double"

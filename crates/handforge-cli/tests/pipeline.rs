@@ -28,11 +28,16 @@ struct Fixture {
 
 impl Fixture {
     fn new() -> Fixture {
+        Fixture::with_env(&[])
+    }
+
+    fn with_env(env: &[(&str, &str)]) -> Fixture {
         let tmp = tempfile::tempdir().unwrap();
         let dir = tmp.path().join("fx");
         let out = Command::new("bash")
             .arg(script("pipeline-fixture.sh"))
             .arg(&dir)
+            .envs(env.iter().copied())
             .output()
             .unwrap();
         assert!(out.status.success(), "{}", text(&out));
@@ -305,9 +310,14 @@ fn fake_gh(f: &Fixture) -> PathBuf {
 }
 
 fn publish(f: &Fixture) -> (Output, Vec<Vec<String>>) {
+    publish_with(f, &[])
+}
+
+fn publish_with(f: &Fixture, args: &[&str]) -> (Output, Vec<Vec<String>>) {
     let bin = fake_gh(f);
     let out = Command::new("bash")
         .arg(script("publish.sh"))
+        .args(args)
         .env("PATH", format!("{}:{}", bin.display(), Fixture::path_env()))
         .env("HF_REPO", f.repo())
         .env("HF_REFERENCE", f.dir.join("handforge-reference"))
@@ -362,10 +372,15 @@ fn publish_opens_an_auto_merging_pull_request() {
     let body = arg_after(create, "--body").unwrap();
     assert!(body.contains("| oracle | ✅ pass |"), "{body}");
     assert!(!body.contains("fake issue"), "{body}");
-    assert!(
-        calls
-            .iter()
-            .any(|c| c[..3] == ["pr", "merge", "7"] && c.contains(&"--auto".to_string()))
+    let merge = calls
+        .iter()
+        .find(|c| c[..3] == ["pr", "merge", "7"])
+        .expect("auto-merge");
+    assert!(merge.contains(&"--auto".to_string()), "{merge:?}");
+    // content-merged.yml finds the pull request from this subject.
+    assert_eq!(
+        arg_after(merge, "--subject"),
+        Some("content: author toy-kv — Build a toy key-value store (#7)")
     );
     assert!(!calls.iter().any(|c| c[..2] == ["issue", "create"]));
     // No reviewer is requested.
@@ -413,4 +428,39 @@ fn publish_keeps_a_failed_challenge_as_a_draft_with_an_issue() {
     );
     assert!(body.contains("Draft pull request: #7"), "{body}");
     assert!(!calls.iter().any(|c| c[..2] == ["pr", "merge"]));
+}
+
+#[test]
+fn an_unsupported_harness_blocks_the_plan_and_opens_one_issue() {
+    let f = Fixture::with_env(&[("FIXTURE_HARNESS", "udp")]);
+    let plan = f.plan();
+    let plan: serde_json::Value =
+        serde_json::from_str(&std::fs::read_to_string(plan).unwrap()).unwrap();
+    assert_eq!(
+        plan["plan"]["challenges"],
+        serde_json::json!([]),
+        "{plan:#}"
+    );
+    assert_eq!(plan["plan"]["stop"]["kind"], "harness", "{plan:#}");
+    let title = plan["plan"]["stop"]["issue_title"].as_str().unwrap();
+    assert_eq!(
+        title,
+        "Content pipeline blocked: harness kind `udp` needed for week 1"
+    );
+
+    let (out, calls) = publish_with(&f, &["blocked", title]);
+    assert!(out.status.success(), "{}", text(&out));
+    let issue = calls
+        .iter()
+        .find(|c| c[..2] == ["issue", "create"])
+        .expect("an issue");
+    assert_eq!(arg_after(issue, "--title"), Some(title));
+    assert_eq!(arg_after(issue, "--label"), Some("pipeline-blocked"));
+    let body = arg_after(issue, "--body").unwrap();
+    assert!(
+        body.contains("[this run](https://example.com/run/1)"),
+        "{body}"
+    );
+    // Nothing is pushed and no pull request is opened.
+    assert!(!calls.iter().any(|c| c[0] == "pr"), "{calls:?}");
 }

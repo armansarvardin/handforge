@@ -12,9 +12,15 @@
 # Environment: HF_REPO, HF_REFERENCE, HF_OUT (as for pipeline.sh),
 # GH_TOKEN (the bot token, so the pull request triggers the gates),
 # GITHUB_REPOSITORY, REFERENCE_SSH_KEY_FILE (a write deploy key), RUN_URL.
+#
+# `publish.sh blocked TITLE` instead opens or updates the issue for a plan
+# that stopped at a missing harness kind (GH_TOKEN, GITHUB_REPOSITORY and
+# RUN_URL only).
 set -euo pipefail
 
-: "${HF_REPO:?}" "${HF_REFERENCE:?}" "${HF_OUT:?}" "${GH_TOKEN:?}" "${GITHUB_REPOSITORY:?}"
+: "${GH_TOKEN:?}" "${GITHUB_REPOSITORY:?}"
+# The working directory is not a checkout, so gh needs the repository named.
+export GH_REPO="${GH_REPO:-$GITHUB_REPOSITORY}"
 here="$(cd "$(dirname "$0")" && pwd)"
 RUN_URL="${RUN_URL:-}"
 log() { printf '[publish] %s\n' "$*"; }
@@ -119,6 +125,23 @@ This issue names the challenge and its gates only; it contains no challenge text
   fi
 }
 
+if [ "${1:-}" = blocked ]; then
+  title="${2:?usage: publish.sh blocked TITLE}"
+  gh label create pipeline-blocked --color 5319e7 --description "The content pipeline is waiting on a tool change" --force > /dev/null
+  body="The next planned challenge needs a check-harness kind this handforge can't run yet, so the pipeline writes nothing at or after it. Add the harness (a tool change, so reviewing it spoils nothing) and the next run continues.${RUN_URL:+ Last checked in [this run]($RUN_URL).}"
+  n="$(gh issue list --state open --search "in:title \"$title\"" --json number,title \
+    --jq "map(select(.title == \"$title\")) | .[0].number // empty")"
+  if [ -n "$n" ]; then
+    gh issue edit "$n" --body "$body" > /dev/null
+    log "updated issue #$n"
+  else
+    gh issue create --title "$title" --body "$body" --label pipeline-blocked > /dev/null
+    log "opened issue: $title"
+  fi
+  exit 0
+fi
+
+: "${HF_REPO:?}" "${HF_REFERENCE:?}" "${HF_OUT:?}"
 ensure_labels
 while read -r id; do
   [ -n "$id" ] && [ -f "$HF_OUT/$id/result.json" ] && publish_one "$id"

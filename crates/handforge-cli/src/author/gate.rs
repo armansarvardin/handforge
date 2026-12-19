@@ -233,8 +233,8 @@ pub fn run(args: GateArgs) -> Result<ExitCode> {
         plural(scope_report.challenges.len()),
         changed.len(),
         plural(changed.len()),
-        scope_report.problems.len(),
-        plural(scope_report.problems.len())
+        g.problems.len(),
+        plural(g.problems.len())
     );
     let mut gates = vec![g];
     let ids = scope_report.challenges.clone();
