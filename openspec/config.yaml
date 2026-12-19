@@ -1,0 +1,21 @@
+schema: spec-driven
+skillsScope: project
+
+context: |
+  handforge is open source and published on GitHub; keep the public repo in sync.
+  Curriculum content (briefs, guides, hints, review answers, starters) MUST NOT
+  contain solution code. Reference solutions live only in the private
+  handforge-reference repository, never in this repository.
+  handforge itself MUST NOT call AI/LLM services at runtime.
+  Single-user first: keep handforge-core free of I/O so a future multi-user
+  server can reuse it.
+  Systems challenges stay at or above 90% of every track; TypeScript is used only
+  for frontend/fullstack challenges.
+  Write artifacts and content in English; keep SHALL/MUST keywords.
+
+operations:
+  apply:
+    guidance:
+      - After each completed task group, run cargo fmt, cargo clippy -D warnings, cargo test and handforge author lint (once it exists), then commit and push to GitHub (origin).
+      - When writing or editing challenge content, do not paste brief, guide, hint, check or reference-solution text into chat; report only file names, lint results and oracle results, so the learner is not spoiled.
+      - Ask the user before creating new GitHub repositories, secrets or deploy keys.
