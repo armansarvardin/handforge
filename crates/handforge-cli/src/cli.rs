@@ -43,6 +43,8 @@ pub enum Command {
     Pause(PauseArgs),
     /// End a pause early.
     Resume,
+    /// Install the newest compatible content release.
+    Update(UpdateArgs),
     /// Tools for curriculum authors.
     #[command(subcommand)]
     Author(AuthorCommand),
@@ -134,6 +136,13 @@ pub struct UnskipArgs {
 }
 
 #[derive(Debug, Args)]
+pub struct UpdateArgs {
+    /// Make the previously installed content version active again.
+    #[arg(long)]
+    pub rollback: bool,
+}
+
+#[derive(Debug, Args)]
 pub struct PauseArgs {
     /// Pause for this many weeks.
     #[arg(long, conflicts_with = "until")]
@@ -149,6 +158,20 @@ pub enum AuthorCommand {
     Lint(LintArgs),
     /// Scaffold a draft challenge with every required file and heading.
     New(NewArgs),
+    /// Lint the content and build the release bundle and its index.
+    Bundle(BundleArgs),
+}
+
+#[derive(Debug, Args)]
+pub struct BundleArgs {
+    /// Content root: a directory of tracks, such as `curriculum` (the default).
+    pub path: Option<PathBuf>,
+    /// Content version, such as `0.2.0` (a leading `content-v` is accepted).
+    #[arg(long, value_name = "VERSION")]
+    pub content_version: String,
+    /// Output directory.
+    #[arg(long, default_value = "dist")]
+    pub out: PathBuf,
 }
 
 #[derive(Debug, Args)]

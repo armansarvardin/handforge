@@ -53,6 +53,38 @@ pub fn data_dir() -> Result<PathBuf> {
     Ok(base.join("handforge/content"))
 }
 
+/// Pointer file naming the active installed version.
+pub const CURRENT: &str = "current";
+/// Pointer file naming the version `update --rollback` restores.
+pub const PREVIOUS: &str = "previous";
+
+/// Reads a pointer file (`current` or `previous`) under the data directory.
+pub fn read_pointer(name: &str) -> Result<Option<String>> {
+    match std::fs::read_to_string(data_dir()?.join(name)) {
+        Ok(s) if !s.trim().is_empty() => Ok(Some(s.trim().to_string())),
+        _ => Ok(None),
+    }
+}
+
+/// Writes a pointer file atomically (write a temporary file, then rename).
+pub fn write_pointer(name: &str, version: &str) -> Result<()> {
+    let dir = data_dir()?;
+    std::fs::create_dir_all(&dir)?;
+    let tmp = dir.join(format!(".{name}.tmp-{}", std::process::id()));
+    std::fs::write(&tmp, format!("{version}\n"))?;
+    std::fs::rename(&tmp, dir.join(name))?;
+    Ok(())
+}
+
+/// The version and directory a pointer names, if that directory exists.
+pub fn installed(pointer: &str) -> Result<Option<(String, PathBuf)>> {
+    let Some(v) = read_pointer(pointer)? else {
+        return Ok(None);
+    };
+    let dir = data_dir()?.join(&v);
+    Ok(dir.is_dir().then_some((v, dir)))
+}
+
 /// The content root to use: the override, the configured path, or the installed release.
 pub fn content_root(cfg: &Config, override_dir: Option<&Path>) -> Result<PathBuf> {
     if let Some(p) = override_dir {
@@ -67,16 +99,12 @@ pub fn content_root(cfg: &Config, override_dir: Option<&Path>) -> Result<PathBuf
             };
             expand_tilde(p)
         }
-        ContentSourceKind::Release => {
-            let current = data_dir()?.join("current");
-            if current.exists() {
-                Ok(current)
-            } else {
-                Err(usage(
-                    "no content is installed yet; run `handforge update` (needs network access), or use `--content <dir>`",
-                ))
-            }
-        }
+        ContentSourceKind::Release => match installed(CURRENT)? {
+            Some((_, dir)) => Ok(dir),
+            None => Err(usage(
+                "no content is installed yet; run `handforge update` (needs network access), or use `--content <dir>`",
+            )),
+        },
     }
 }
 

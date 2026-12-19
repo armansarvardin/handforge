@@ -34,6 +34,10 @@ pub fn run(g: &Global, a: StatusArgs) -> Result<ExitCode> {
                     "dir": c.started.as_ref().map(|st| st.dir.clone()),
                     "language": c.started.as_ref().map(|st| st.language.clone()),
                     "local_passes": c.local_passes,
+                    "docs_outdated": match (&c.started, s.content.get(&c.id)) {
+                        (Some(st), Some(ch)) => super::start::docs_outdated(ch, &s.ws.root.join(&st.dir)),
+                        _ => false,
+                    },
                 })
             })
             .collect();
@@ -96,6 +100,16 @@ pub fn run(g: &Global, a: StatusArgs) -> Result<ExitCode> {
         );
     }
     println!("{}", super::schedule::describe_next(&s)?);
+    for c in p.active() {
+        if let (Some(st), Some(ch)) = (&c.started, s.content.get(&c.id))
+            && super::start::docs_outdated(ch, &s.ws.root.join(&st.dir))
+        {
+            println!(
+                "NOTE     updated documents for `{}` are available: `handforge start {} --refresh-docs` (your code is not touched)",
+                c.id, c.id
+            );
+        }
+    }
     if let Some(cur) = s.current_challenge() {
         println!("here: `{cur}`");
     }

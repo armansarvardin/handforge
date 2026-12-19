@@ -2,6 +2,8 @@
 //! `HANDFORGE_NOW` pinned per command.
 #![allow(dead_code)]
 
+pub mod http;
+
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command as StdCommand;
@@ -69,6 +71,26 @@ impl Env {
             .env("HANDFORGE_CONTENT", &self.content)
             .env("HANDFORGE_NOW", now);
         c
+    }
+
+    /// A command at `now` that uses the release channel at `api` (no
+    /// `HANDFORGE_CONTENT` override).
+    pub fn cmd_release(&self, now: &str, api: &str) -> Command {
+        let mut c = self.cmd(now);
+        c.env_remove("HANDFORGE_CONTENT")
+            .env("HANDFORGE_GITHUB_API", api);
+        c
+    }
+
+    pub fn data_dir(&self) -> PathBuf {
+        self.home.join(".local/share/handforge/content")
+    }
+
+    pub fn current_content(&self) -> String {
+        fs::read_to_string(self.data_dir().join("current"))
+            .unwrap()
+            .trim()
+            .to_string()
     }
 
     /// A command at `now` in the workspace.

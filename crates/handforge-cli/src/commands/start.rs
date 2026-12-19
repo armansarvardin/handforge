@@ -270,6 +270,16 @@ fn locked(s: &Session, id: &str) -> anyhow::Error {
     refused(format!("`{id}` is locked"))
 }
 
+/// True if the installed content has newer managed documents than the copy in
+/// a started challenge's `docs/`.
+pub fn docs_outdated(ch: &LoadedChallenge, challenge_dir: &Path) -> bool {
+    let docs = docs_dir(challenge_dir, ch.manifest.arc.as_ref().map(|a| a.part));
+    ["brief.md", "guide.md"].iter().any(|name| {
+        let src = ch.dir.join(name);
+        src.is_file() && fs::read(&src).ok() != fs::read(docs.join(name)).ok()
+    })
+}
+
 /// `docs/` for a standalone challenge, `docs/part-<n>/` for an arc part.
 fn docs_dir(dir: &Path, part: Option<u32>) -> PathBuf {
     match part {

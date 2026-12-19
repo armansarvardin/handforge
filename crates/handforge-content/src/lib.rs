@@ -2,6 +2,7 @@
 //! scaffolding, the Markdown document model and the terminal, HTML and Typst
 //! renderers, and content bundles.
 
+pub mod bundle;
 pub mod lint;
 pub mod load;
 pub mod markdown;

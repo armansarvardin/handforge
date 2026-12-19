@@ -302,12 +302,40 @@ fn init_events(cfg: &Config, content: &Content) -> Result<Vec<Event>> {
         .collect())
 }
 
+/// Installs the latest content release when the release channel is the
+/// source and nothing is installed yet.
+fn first_install(g: &Global, cfg: &Config) -> Result<()> {
+    if g.content.is_some() || cfg.content.source != ContentSourceKind::Release {
+        return Ok(());
+    }
+    if content::installed(content::CURRENT)?.is_some() {
+        return Ok(());
+    }
+    eprintln!(
+        "downloading the latest content from {} ...",
+        cfg.content.repo
+    );
+    match super::update::install_latest(&cfg.content.repo) {
+        Ok(
+            super::update::Outcome::Installed { to, .. }
+            | super::update::Outcome::UpToDate { version: to, .. },
+        ) => {
+            eprintln!("installed content {to}");
+            Ok(())
+        }
+        Err(e) => Err(refused(format!(
+            "cannot download the content: {e}. Nothing was created. Retry when you are online, or pass `--content <dir>` to use a local copy, such as the repository's curriculum/ directory"
+        ))),
+    }
+}
+
 fn fresh(g: &Global, a: &InitArgs, path: &Path) -> Result<ExitCode> {
     let cfg = build_config(a)?;
     // Everything that can fail is checked before anything is written.
+    Git::preflight(&std::env::current_dir()?).map_err(|e| usage(e.0))?;
+    first_install(g, &cfg)?;
     let content = content::load(&cfg, g.content.as_deref())?;
     let rcfg = release_config(&cfg)?;
-    Git::preflight(&std::env::current_dir()?).map_err(|e| usage(e.0))?;
     let events = init_events(&cfg, &content)?;
 
     fs::create_dir_all(path).with_context(|| format!("cannot create {}", path.display()))?;

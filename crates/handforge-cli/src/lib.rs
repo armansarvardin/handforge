@@ -15,6 +15,7 @@ pub mod guard;
 pub mod ids;
 pub mod marker;
 pub mod prompt;
+pub mod releases;
 pub mod session;
 pub mod store;
 pub mod workspace;
@@ -40,6 +41,7 @@ pub fn run() -> ExitCode {
         Some(Command::Unskip(a)) => commands::schedule::unskip(&g, a),
         Some(Command::Pause(a)) => commands::schedule::pause(&g, a),
         Some(Command::Resume) => commands::schedule::resume(&g),
+        Some(Command::Update(a)) => commands::update::run(&g, a),
         Some(Command::Author(cmd)) => author::run(cmd),
     };
     match result {

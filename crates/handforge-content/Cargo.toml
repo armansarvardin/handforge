@@ -12,6 +12,7 @@ rust-version.workspace = true
 workspace = true
 
 [dependencies]
+flate2 = "1.1.11"
 handforge-core = { version = "0.1.0", path = "../handforge-core" }
 oxc_allocator = "0.96.0"
 oxc_ast = "0.96.0"
@@ -23,8 +24,10 @@ proc-macro2 = { version = "1.0.107", features = ["span-locations"] }
 pulldown-cmark = { version = "0.13.6", default-features = false }
 serde = { version = "1.0.230", features = ["derive"] }
 serde_json = "1.0.157"
+sha2 = "0.11.3"
 syn = { version = "3.0.10", features = ["full", "visit", "extra-traits"] }
 syntect = { version = "5.3.0", default-features = false, features = ["parsing", "html", "regex-fancy", "dump-load"] }
+tar = "0.4.47"
 terminal_size = "0.4.4"
 thiserror = "2.0.21"
 toml = "1.2.3"

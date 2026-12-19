@@ -9,13 +9,14 @@ use handforge_content::load::load_track;
 use handforge_content::scaffold::scaffold_challenge;
 use handforge_core::model::Status;
 
-use crate::cli::{AuthorCommand, LintArgs, NewArgs};
+use crate::cli::{AuthorCommand, BundleArgs, LintArgs, NewArgs};
 use crate::exit::{refused, usage};
 
 pub fn run(cmd: AuthorCommand) -> Result<ExitCode> {
     match cmd {
         AuthorCommand::Lint(args) => lint(args),
         AuthorCommand::New(args) => new(args),
+        AuthorCommand::Bundle(args) => bundle(args),
     }
 }
 
@@ -156,6 +157,53 @@ fn new(args: NewArgs) -> Result<ExitCode> {
         "next: add `{}` to a tier in {}, then run `handforge author lint`",
         args.id,
         root.join("track.toml").display()
+    );
+    Ok(ExitCode::SUCCESS)
+}
+
+fn bundle(args: BundleArgs) -> Result<ExitCode> {
+    use handforge_content::bundle;
+    let root = args.path.unwrap_or_else(|| PathBuf::from("curriculum"));
+    if !root.is_dir() {
+        return Err(usage(format!("{} does not exist", root.display())));
+    }
+    let version = args
+        .content_version
+        .trim_start_matches("content-v")
+        .trim_start_matches('v')
+        .to_string();
+    if bundle::parse_version(&version).is_none() {
+        return Err(usage(format!(
+            "--content-version `{}` must look like 1.2.3",
+            args.content_version
+        )));
+    }
+    let tracks = bundle::track_dirs(&root).map_err(usage)?;
+    let base = std::env::current_dir().unwrap_or_default();
+    let mut errors = 0;
+    for (_, dir) in &tracks {
+        let report = lint_loaded(&load_track(dir), &LintOptions::default());
+        for f in report
+            .findings
+            .iter()
+            .filter(|f| f.severity == handforge_content::lint::Severity::Error)
+        {
+            println!("{}", f.display(&base));
+        }
+        errors += report.errors();
+    }
+    if errors > 0 {
+        return Err(refused(format!(
+            "{errors} lint error(s); no bundle was written. Fix them with `handforge author lint`"
+        )));
+    }
+    let built = bundle::build(&root, &version, &args.out).map_err(refused)?;
+    println!(
+        "wrote {} ({} files, schema {}) and {}",
+        built.tarball.display(),
+        built.manifest.files.len(),
+        built.manifest.schema,
+        built.index.display()
     );
     Ok(ExitCode::SUCCESS)
 }
