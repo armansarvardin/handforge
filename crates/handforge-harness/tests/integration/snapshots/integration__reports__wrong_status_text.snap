@@ -1,0 +1,24 @@
+---
+source: crates/handforge-harness/tests/integration/reports.rs
+expression: text
+---
+build: ok (true, 0 ms)
+
+m1: Milestone 1
+  FAIL missing-file-404 (0 ms)
+      verifies: A request for a file that does not exist gets 404 Not Found.
+      input:
+        server: <toys>/toy-http --port {port} --root {fixtures}/www --broken-404
+        steps:
+          1. connect c1
+          2. send c1 "GET /missing.txt HTTP/1.1\r\nHost: localhost\r\n\r\n"
+          3. expect_http c1 status 404
+      failed at step 3: expect_http c1 status 404
+      sent:
+        GET /missing.txt HTTP/1.1
+        Host: localhost
+      HTTP status: expected 404, got 500 Internal Server Error
+      reread: guide.md#milestone-2-status-codes
+  0/1 cases passed — milestone not passed
+
+FAIL: 0/1 cases passed

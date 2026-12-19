@@ -1,0 +1,21 @@
+# Toy programs for the harness's own tests. These are harness fixtures, not
+# challenge solutions: each one is the smallest thing that exercises a part of
+# the harness (a correct server, one that never listens, one that hangs, a CLI
+# that prints the wrong output, …).
+#
+# The empty [workspace] table keeps this crate out of the root workspace.
+
+[package]
+name = "handforge-toys"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[lib]
+name = "toys"
+path = "src/lib.rs"
+
+[workspace]
+
+[profile.dev]
+debug = false
