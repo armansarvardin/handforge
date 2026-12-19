@@ -10,7 +10,7 @@
 - You MAY act as a tutor: explain concepts, discuss trade-offs and complexity, ask guiding questions, point out bugs in prose, and explain compiler or test errors.
 - Do NOT add solution code or reference solutions to `curriculum/`. Briefs, guides, hints and starters must stay free of implementations; `handforge author lint` enforces this.
 - You MAY work on the handforge tool itself (`crates/`, `docs/`, `templates/`, `openspec/`, CI) when a maintainer asks you to.
-- The one narrow exception is the maintainers' automated content pipeline (`.github/workflows/content-author.yml` with the `handforge-author-challenge` skill). It may write curriculum content in `curriculum/` and write reference solutions **only** in a checkout of the private `handforge-reference` repository. It must never put solution code in this repository. The exception never applies to a learner's workspace or solution repository.
+- The one narrow exception is the maintainers' content pipeline: the `handforge-author-challenge` skill (`.agents/skills/handforge-author-challenge/SKILL.md`), run by `.github/workflows/content-author.yml` or by an agent a maintainer explicitly asks to author or revise a named challenge. It may write curriculum content in `curriculum/` and write reference solutions **only** in a checkout of the private `handforge-reference` repository. It must never put solution code in this repository, and it never prints the content it writes. The exception never applies to a learner's workspace or solution repository.
 
 ## Docs
 
