@@ -1,0 +1,234 @@
+# Milestone 4: comparisons, boolean logic, select, builtins and array construction.
+
+[[case]]
+id = "select-by-comparison"
+explains = "`select(f)` passes its input through when f is truthy and drops it otherwise."
+guide = "guide.md#milestone-4-compare-and-select"
+args = [".[] | select(.age >= 36) | .name"]
+stdin = '[{"name": "ada", "age": 36}, {"name": "alan", "age": 41}, {"name": "grace", "age": 28}]'
+expect.stdout = "\"ada\"\n\"alan\"\n"
+
+[[case]]
+id = "collect-into-an-array"
+explains = "`[f]` collects every output of f into one array."
+guide = "guide.md#milestone-4-compare-and-select"
+args = ["-c", "[.[] | select(.age < 40) | .name]"]
+stdin = '[{"name": "ada", "age": 36}, {"name": "alan", "age": 41}, {"name": "grace", "age": 28}]'
+expect.stdout = "[\"ada\",\"grace\"]\n"
+
+[[case]]
+id = "select-with-and"
+explains = "Conditions combine with `and`; `!=` is the negation of `==`."
+guide = "guide.md#milestone-4-compare-and-select"
+args = ["-c", '[.[] | select(.age > 30 and .name != "alan") | .name]']
+stdin = '[{"name": "ada", "age": 36}, {"name": "alan", "age": 41}, {"name": "grace", "age": 28}]'
+expect.stdout = "[\"ada\"]\n"
+
+[[case]]
+id = "empty-array-literals"
+explains = "`[]` is the empty array, and `[[]]` an array holding one."
+guide = "guide.md#milestone-4-compare-and-select"
+args = ["-c", "[], [[]]"]
+stdin = "null"
+expect.stdout = "[]\n[[]]\n"
+
+[[case]]
+id = "deep-equality"
+explains = "`==` compares whole values: nested arrays and objects, numbers by value, object keys in any order."
+guide = "guide.md#milestone-4-compare-and-select"
+args = [".a == .b, .a != .b"]
+stdin = '{"a": {"x": [1, {"y": null}], "z": 1}, "b": {"z": 1.0, "x": [1, {"y": null}]}}'
+expect.stdout = "true\nfalse\n"
+
+[[case]]
+id = "numbers-compare-by-value"
+explains = "Numbers compare numerically, not as text."
+guide = "guide.md#milestone-4-compare-and-select"
+args = ["1 == 1.0, 10 > 9, 2 < 10, 3 <= 3"]
+stdin = "null"
+expect.stdout = "true\ntrue\ntrue\ntrue\n"
+
+[[case]]
+id = "strings-compare-by-code-point"
+explains = "Strings compare by Unicode code point, so `Z` sorts before `a` and `a` before `é`."
+guide = "guide.md#milestone-4-compare-and-select"
+args = ['"abc" < "abd", "Z" < "a", "a" < "é", "" < "a"']
+stdin = "null"
+expect.stdout = "true\ntrue\ntrue\ntrue\n"
+
+[[case]]
+id = "values-of-different-types"
+explains = "Values of different types order as null < false < true < numbers < strings < arrays < objects."
+guide = "guide.md#milestone-4-compare-and-select"
+args = ["-c", '[null < false, false < true, true < 0, 0 < "", "" < [], [] < {}]']
+stdin = "null"
+expect.stdout = "[true,true,true,true,true,true]\n"
+
+[[case]]
+id = "arrays-compare-element-by-element"
+explains = "Arrays compare lexicographically: the first differing element decides, and a prefix sorts first."
+guide = "guide.md#milestone-4-compare-and-select"
+args = ["-c", "[[1,2] < [1,3], [1] < [1,0], [2] > [1,9]]"]
+stdin = "null"
+expect.stdout = "[true,true,true]\n"
+
+[[case]]
+id = "objects-compare-by-keys-then-values"
+explains = "Objects compare their sorted key lists first, then their values in key order."
+guide = "guide.md#milestone-4-compare-and-select"
+args = ["-c", '[{"a":2} < {"b":1}, {"a":1} < {"a":2}, {"a":1,"b":0} > {"a":1}]']
+stdin = "null"
+expect.stdout = "[true,true,true]\n"
+
+[[case]]
+id = "truthiness"
+explains = "Only `false` and `null` are falsy; `0`, `\"\"`, `[]` and `{}` are truthy. `and` and `or` output booleans."
+guide = "guide.md#milestone-4-compare-and-select"
+args = ["-c", '[0 and "", null or false, false or 1, [] and {}]']
+stdin = "null"
+expect.stdout = "[true,false,true,true]\n"
+
+[[case]]
+id = "not"
+explains = "`not` outputs the negated truthiness of its input."
+guide = "guide.md#milestone-4-compare-and-select"
+args = ["-c", "[.[] | not]"]
+stdin = '[true, false, null, 0, "", []]'
+expect.stdout = "[false,true,true,false,false,false]\n"
+
+[[case]]
+id = "and-binds-tighter-than-or"
+explains = "`false and true or true` means `(false and true) or true`."
+guide = "guide.md#milestone-4-compare-and-select"
+args = ["false and true or true"]
+stdin = "null"
+expect.stdout = "true\n"
+
+[[case]]
+id = "comparison-binds-tighter-than-and"
+explains = "`1 < 2 and 3 > 4` compares first, then combines."
+guide = "guide.md#milestone-4-compare-and-select"
+args = ["1 < 2 and 3 > 4"]
+stdin = "null"
+expect.stdout = "false\n"
+
+[[case]]
+id = "and-or-short-circuit"
+explains = "`and` and `or` don't evaluate their right side when the left side decides, so `.foo` on a number never runs."
+guide = "guide.md#milestone-4-compare-and-select"
+args = ["(false and .foo), (true or .foo)"]
+stdin = "5"
+expect.stdout = "false\ntrue\n"
+
+[[case]]
+id = "comparison-over-several-outputs"
+explains = "A comparison runs once per pair of outputs, with the right operand in the outer loop."
+guide = "guide.md#milestone-4-compare-and-select"
+args = ["-c", "[(1,2) == (1,2)]"]
+stdin = "null"
+expect.stdout = "[true,false,false,true]\n"
+
+[[case]]
+id = "and-over-several-outputs"
+explains = "`and` runs its left operand in the outer loop and only evaluates the right one for truthy left outputs."
+guide = "guide.md#milestone-4-compare-and-select"
+args = ["-c", "[(true,false) and (true,false)]"]
+stdin = "null"
+expect.stdout = "[true,false,false]\n"
+
+[[case]]
+id = "select-once-per-truthy-output"
+explains = "`select(f)` outputs its input once for every truthy output of f."
+guide = "guide.md#milestone-4-compare-and-select"
+args = ["-c", "[.[] | select(true, false, true)]"]
+stdin = "[1, 2]"
+expect.stdout = "[1,1,2,2]\n"
+
+[[case]]
+id = "length-of-each-type"
+explains = "`length` is 0 for null, the absolute value of a number, the code-point count of a string, and the size of an array or object."
+guide = "guide.md#milestone-4-compare-and-select"
+args = ["-c", "[.[] | length]"]
+stdin = '[null, -3.5, "héllo", [1, 2], {"a": 1}]'
+expect.stdout = "[0,3.5,5,2,1]\n"
+
+[[case]]
+id = "length-of-a-boolean-fails"
+explains = "A boolean has no length: a runtime error, exit status 5."
+guide = "guide.md#milestone-4-compare-and-select"
+args = ["length"]
+stdin = "true"
+expect.exit = 5
+expect.stdout = ""
+expect.stderr.regex = 'boolean \(true\) has no length'
+
+[[case]]
+id = "keys-are-sorted"
+explains = "`keys` lists an object's keys sorted by code point."
+guide = "guide.md#milestone-4-compare-and-select"
+args = ["-c", "keys"]
+stdin = '{"b": 1, "a": 2, "é": 3, "Z": 4}'
+expect.stdout = "[\"Z\",\"a\",\"b\",\"é\"]\n"
+
+[[case]]
+id = "keys-of-an-array"
+explains = "`keys` of an array lists its indexes."
+guide = "guide.md#milestone-4-compare-and-select"
+args = ["-c", "keys"]
+stdin = '["x", "y", "z"]'
+expect.stdout = "[0,1,2]\n"
+
+[[case]]
+id = "keys-of-a-number-fails"
+explains = "A number has no keys: a runtime error, exit status 5."
+guide = "guide.md#milestone-4-compare-and-select"
+args = ["keys"]
+stdin = "5"
+expect.exit = 5
+expect.stdout = ""
+expect.stderr.regex = 'number \(5\) has no keys'
+
+[[case]]
+id = "empty-outputs-nothing"
+explains = "`empty` produces no output at all, so it vanishes from `[1, empty, 2]` and from the top level."
+guide = "guide.md#milestone-4-compare-and-select"
+args = ["-c", "[1, empty, 2], empty"]
+stdin = "null"
+expect.stdout = "[1,2]\n"
+
+[[case]]
+id = "string-literal-escapes"
+explains = "String literals in the filter use JSON's escapes."
+guide = "guide.md#milestone-4-compare-and-select"
+args = ['"\u00e9\n" == "é\n", "\ud83d\ude00"']
+stdin = "null"
+expect.stdout = "true\n\"😀\"\n"
+
+[[case]]
+id = "chained-comparison-is-a-syntax-error"
+explains = "Comparisons don't chain: `1 < 2 < 3` is a syntax error, exit status 3."
+guide = "guide.md#milestone-4-compare-and-select"
+args = ["1 < 2 < 3"]
+stdin = "null"
+expect.exit = 3
+expect.stdout = ""
+
+[[case]]
+id = "unknown-function"
+explains = "Calling a function that doesn't exist is an error before any input is read, exit status 3."
+guide = "guide.md#milestone-4-compare-and-select"
+args = ["foo"]
+stdin = "null"
+expect.exit = 3
+expect.stdout = ""
+expect.stderr.regex = 'foo/0 is not defined'
+
+[[case]]
+id = "select-needs-an-argument"
+explains = "Functions are identified by name and argument count: `select` without an argument doesn't exist."
+guide = "guide.md#milestone-4-compare-and-select"
+args = ["select"]
+stdin = "null"
+expect.exit = 3
+expect.stdout = ""
+expect.stderr.regex = 'select/0 is not defined'

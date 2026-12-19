@@ -1,0 +1,23 @@
+digraph json_grammar {
+  rankdir=LR;
+  node [shape=box, fontname="Helvetica", fontsize=11];
+  edge [fontname="Helvetica", fontsize=10];
+
+  value [label="value", shape=ellipse];
+  object [label="object\n{ member (, member)* }\nor { }"];
+  member [label="member\nstring ws : ws value"];
+  array [label="array\n[ value (, value)* ]\nor [ ]"];
+  string [label="string\n\" chars and escapes \""];
+  number [label="number\n-? int frac? exp?"];
+  literal [label="true | false | null"];
+
+  value -> object [label="{"];
+  value -> array [label="["];
+  value -> string [label="\""];
+  value -> number [label="- or digit"];
+  value -> literal [label="t f n"];
+  object -> member;
+  member -> string [label="key"];
+  member -> value [label="after :", style=dashed];
+  array -> value [label="each element", style=dashed];
+}

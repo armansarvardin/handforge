@@ -1,0 +1,16 @@
+{
+  "name": "handforge",
+  "version": 1,
+  "tags": [
+    "json",
+    "cli"
+  ],
+  "owner": {
+    "login": "ada",
+    "admin": true,
+    "teams": []
+  },
+  "settings": {},
+  "score": -12.5,
+  "parent": null
+}

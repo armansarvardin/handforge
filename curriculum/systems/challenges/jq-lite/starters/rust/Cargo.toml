@@ -1,0 +1,7 @@
+[package]
+name = "{{challenge}}"
+version = "0.1.0"
+edition = "2024"
+
+# std-only: this challenge allows no dependencies.
+[dependencies]

@@ -1,0 +1,14 @@
+flowchart LR
+  argv["filter argument<br/>.users[] | select(.age > 30)"] --> flex["filter lexer"]
+  flex --> fparse["filter parser"]
+  fparse --> ast["filter AST"]
+  stdin["stdin bytes"] --> reader["UTF-8 reader<br/>tracks line and column"]
+  reader --> jparse["JSON parser<br/>one value at a time"]
+  jparse --> values["Value"]
+  ast --> eval["evaluator<br/>0..n outputs per input"]
+  values --> eval
+  eval --> printer["printer<br/>pretty or compact"]
+  printer --> stdout["stdout"]
+  jparse -. "parse error, exit 2" .-> stderr["stderr"]
+  fparse -. "syntax error, exit 3" .-> stderr
+  eval -. "runtime error, exit 5" .-> stderr
