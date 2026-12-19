@@ -105,6 +105,8 @@
 - [ ] 11.2 Implement the desktop notifier over D-Bus with `notify-rust`, the content of release notifications, and `handforge notify test`. Verify the content with a unit test, and check manually on Omarchy (mako) that the notification appears.
 - [ ] 11.3 Implement `notify install`, `uninstall` and `status` for systemd user units (`OnCalendar=hourly`, `Persistent=true`). Verify with a unit-file snapshot test, then manually check that `systemctl --user list-timers` shows the timer and that uninstall removes it.
 - [ ] 11.4 Implement the GitHub issue integration through the `gh` CLI: create on unlock with a milestone checklist and the `handforge` label, close on completion with a comment that links to the evaluated commit, retry later when pending, and warn without blocking on failure. Verify with a fake `gh` on `PATH` that records its arguments, for the opened, closed and not-authenticated scenarios.
+- [ ] 11.5 Implement the daily auto-update check in `tick` (`content.auto_update`, a 24-hour throttle, quiet failure, the same verification and atomic switch-over as `update`). Verify the new-content-before-the-release, offline-tick and auto-update-disabled scenarios against the local bundle fixture server.
+- [ ] 11.6 Implement `handforge report [id] [--milestone] "<message>"`, which opens a `content-issue` issue on `content.repo` through `gh` with the id, milestone, content version and message only. Verify with a fake `gh` that the issue body contains no curriculum text (the learner-reports-a-wrong-check scenario).
 
 ## 12. Default track catalog and the private reference repository
 
@@ -112,28 +114,67 @@
 - [ ] 12.2 Write `curriculum/systems/track.toml` with the five tiers and 52 ids in order, plus `planned` manifests for weeks 7–52 (title, difficulty, kind, topics, skill areas, real-world system, arc and part, a one-paragraph summary). Verify that lint passes, `handforge roadmap` lists 52 entries in 5 tiers, and the frontend share is 4/52.
 - [ ] 12.3 Create the private GitHub repository `handforge-reference` **only after the user explicitly confirms**, add a read-only deploy key, and set the `REFERENCE_DEPLOY_KEY` secret in the public repository. Verify that a `workflow_dispatch` run of `content.yml` can check it out.
 
-## 13. Write the first six challenges (spoiler-safe)
+## 13. Authoring skill and gates without AI
 
-Each challenge needs: a manifest; a brief; a guide; 1–3 hints per core milestone; at least 5 review questions; Mermaid or Graphviz sources with rendered SVGs; check suites for every milestone; a Rust starter; a bench file where relevant; and oracle validation. Don't paste brief, guide, hint, check or reference text into chat. Report only file names, lint results and oracle results.
+- [ ] 13.1 Add the `harness` field (check-harness kinds needed) to manifests and catalog entries, lint unknown kinds, and implement `handforge author capabilities` to list the kinds this CLI supports. Verify with lint fixtures, and check that weeks 12, 20 and 43 declare `udp`, `browser` and `sim` respectively.
+- [ ] 13.2 Implement `curriculum/pipeline.toml` parsing and validation, and `handforge author plan [--json]`: the target formula, track order, `max_per_run`, the manual-run override and the stop at a missing harness. It is pure and lives in `handforge-content`. Verify with unit tests for the scheduled-run, manual-run, on-target, behind-target, pipeline-disabled, invalid-configuration and UDP-harness-missing scenarios.
+- [ ] 13.3 Implement `handforge author gate [--base <ref>] [--local] [--json]`, which runs:
+  - the scope check: allowed paths, catalog-fixed fields, and no reference-solution files
+  - lint at `ready`
+  - the oracle, with the reference checked out at the matching branch
+  - the starter-negative checks
+  - diagram and PDF rendering
+  - a dry-run bundle
 
-- [ ] 13.1 Write `jq-lite` (oracle: `jq`). Verify that `handforge author lint` reports 0 errors at `ready` and `handforge author oracle jq-lite` passes every core check.
-- [ ] 13.2 Write `grep-regex` (oracle: GNU `grep -E`). Verify the same way: 0 lint errors and every core check passing on the oracle.
-- [ ] 13.3 Write `memcached-lite`. The oracle is `memcached` for the protocol cases and the reference solution for eviction and TTL cases. Verify 0 lint errors and every core check passing on both oracles.
-- [ ] 13.4 Write `gzip` (oracle: GNU `gzip`). Verify 0 lint errors and every core check passing on the oracle.
-- [ ] 13.5 Write `http-server` (oracle: the reference solution). Verify 0 lint errors and every core check passing on the reference.
-- [ ] 13.6 Write `rate-limiter` (oracle: the reference solution). Verify 0 lint errors and every core check passing on the reference.
-- [ ] 13.7 Render the PDFs for all six challenges and check them for layout problems: the cover, diagrams embedded, code blocks not overflowing. Verify that 12 PDFs exist (brief and guide per challenge) and each one has at least one embedded image.
-- [ ] 13.8 Starting from each challenge's unmodified starter, run `handforge check`. Verify that the build succeeds, the `m1` checks fail with readable reports that point to the guide, and no policy errors appear.
+  Verify with fixtures for the agent-changes-difficulty, agent-edits-a-lint-rule, reference-code-in-public-PR, checks-pass-against-the-starter and oracle-fails-a-check scenarios.
+- [ ] 13.4 Write `docs/authoring-rubric.md` and `docs/review-verdict.schema.json`, and implement `handforge author verify-review <file>`. Verify with valid, failing and malformed verdict fixtures (the malformed-verdict scenario).
+- [ ] 13.5 Write the repository skills `.agents/skills/handforge-author-challenge/SKILL.md` and `.agents/skills/handforge-review-challenge/SKILL.md`, linked into `.claude/skills/`. Cover the procedure, file layout, gate loop, writing the reference in the private checkout, and the rule never to print content. Update root `llms.txt` and `AGENTS.md` with the pipeline's narrow exception for reference solutions. Verify by running the authoring skill locally on a throwaway fixture planned challenge, and confirming that `handforge author gate --local` passes and that nothing outside the allowed paths changed.
 
-## 14. Release and end-to-end check
+## 14. Write the first six challenges (spoiler-safe)
 
-- [ ] 14.1 Add `.github/workflows/release.yml`, which builds binaries for `x86_64`/`aarch64` Linux and macOS on `v*` tags. Tag `v0.1.0` and verify that the release has all binaries attached.
-- [ ] 14.2 Tag `content-v0.1.0`. Verify that the bundle and `content-index.json` are published, and that `handforge update` installs them in a clean `HOME`.
-- [ ] 14.3 Add a scripted end-to-end test for CI (no desktop notification) that runs in a temporary `HOME`. It covers: `init --yes`, `status`, `open --viewer html`, `start`, a failing `check` on the starter, `hint`, a guard hook denial, `repo link` to a local anonymous smart-HTTP remote, `submit` refusing unpushed commits, `submit --push` evaluating the starter as incomplete, `roadmap`, a simulated week passing with `HANDFORGE_NOW`, and the second release. Verify that it passes in CI.
-- [ ] 14.4 Finish the README quickstart: install, `handforge init`, the weekly loop (`start` → write code → `check` → push → `submit` → `complete`), why challenge repositories must be public, `notify install`, and how the AI guardrails and `llms.txt` work. Verify by following it in a clean `HOME` and confirming every command runs as written.
+Write each challenge with the `handforge-author-challenge` skill from group 13, and accept it only when `handforge author gate` and the rubric review pass. This is the same path the automated pipeline uses. Each challenge needs: a manifest; a brief; a guide; 1–3 hints per core milestone; at least 5 review questions; Mermaid or Graphviz sources with rendered SVGs; check suites for every milestone; a Rust starter; a bench file where relevant; and oracle validation. Don't paste brief, guide, hint, check or reference text into chat. Report only file names, lint results and oracle results.
+
+- [ ] 14.1 Write `jq-lite` (oracle: `jq`). Verify that `handforge author lint` reports 0 errors at `ready` and `handforge author oracle jq-lite` passes every core check.
+- [ ] 14.2 Write `grep-regex` (oracle: GNU `grep -E`). Verify the same way: 0 lint errors and every core check passing on the oracle.
+- [ ] 14.3 Write `memcached-lite`. The oracle is `memcached` for the protocol cases and the reference solution for eviction and TTL cases. Verify 0 lint errors and every core check passing on both oracles.
+- [ ] 14.4 Write `gzip` (oracle: GNU `gzip`). Verify 0 lint errors and every core check passing on the oracle.
+- [ ] 14.5 Write `http-server` (oracle: the reference solution). Verify 0 lint errors and every core check passing on the reference.
+- [ ] 14.6 Write `rate-limiter` (oracle: the reference solution). Verify 0 lint errors and every core check passing on the reference.
+- [ ] 14.7 Render the PDFs for all six challenges and check them for layout problems: the cover, diagrams embedded, code blocks not overflowing. Verify that 12 PDFs exist (brief and guide per challenge) and each one has at least one embedded image.
+- [ ] 14.8 Starting from each challenge's unmodified starter, run `handforge check`. Verify that the build succeeds, the `m1` checks fail with readable reports that point to the guide, and no policy errors appear.
+
+## 15. Release and end-to-end check
+
+- [ ] 15.1 Add `.github/workflows/release.yml`, which builds binaries for `x86_64`/`aarch64` Linux and macOS on `v*` tags. Tag `v0.1.0` and verify that the release has all binaries attached.
+- [ ] 15.2 Tag `content-v0.1.0`. Verify that the bundle and `content-index.json` are published, and that `handforge update` installs them in a clean `HOME`.
+- [ ] 15.3 Add a scripted end-to-end test for CI (no desktop notification) that runs in a temporary `HOME`. It covers: `init --yes`, `status`, `open --viewer html`, `start`, a failing `check` on the starter, `hint`, a guard hook denial, `repo link` to a local anonymous smart-HTTP remote, `submit` refusing unpushed commits, `submit --push` evaluating the starter as incomplete, `roadmap`, a simulated week passing with `HANDFORGE_NOW`, and the second release. Verify that it passes in CI.
+- [ ] 15.4 Finish the README quickstart: install, `handforge init`, the weekly loop (`start` → write code → `check` → push → `submit` → `complete`), why challenge repositories must be public, `notify install`, and how the AI guardrails and `llms.txt` work. Verify by following it in a clean `HOME` and confirming every command runs as written.
+
+## 16. Automated weekly content pipeline
+
+- [ ] 16.1 **After the user explicitly confirms**, set up these pipeline credentials and protections:
+  - the Claude credential secret (`ANTHROPIC_API_KEY` or `CLAUDE_CODE_OAUTH_TOKEN`)
+  - `CONTENT_BOT_TOKEN`, a GitHub App token or fine-grained PAT scoped to this repository
+  - `REFERENCE_WRITE_KEY`, a write deploy key on `handforge-reference`
+  - branch protection on `main` requiring `ci` and `content-gates`, with auto-merge allowed
+
+  Verify with `gh secret list` (names only) and `gh api repos/{owner}/{repo}/branches/main/protection`.
+- [ ] 16.2 Add `.github/workflows/content-gates.yml`, which runs on pull requests labeled `content-pipeline` with no write secrets: `handforge author gate --base origin/main --json`, the review step (a fresh Claude Code run with `handforge-review-challenge`), and `author verify-review`. It writes the spoiler-free gate table into the pull request description. Verify that a test pull request touching `crates/` fails the scope gate, and that a fixture challenge passes.
+- [ ] 16.3 Add `.github/workflows/content-author.yml` (schedule `0 3 * * 0`, plus `workflow_dispatch` with `challenge`, `count`, `revise`, `issue` and `dry_run` inputs, plus `issues: labeled` for `content-issue` with an actor-permission check). It covers:
+  - the plan job, and the authoring job per challenge, using `anthropics/claude-code-action` with the model and effort from `pipeline.toml`
+  - tool permissions and allowed paths, max turns and the spending cap
+  - the loop of authoring, gates and review up to `max_attempts`
+  - pushing the branch and opening a spoiler-free pull request with the bot token
+
+  Check the action's inputs and the CLI flags against current Claude Code docs, and record the links in `docs/content-pipeline.md`. Verify with a `dry_run` dispatch against a fixture planned challenge, which produces a green local gate and no pull request.
+- [ ] 16.4 Implement the post-merge steps: merge the matching `handforge-reference` branch, bump the content minor version, and push the `content-v*` tag with the bot token so `content.yml` publishes. Verify on a test run that the tag triggers `content.yml` and the bundle appears in Releases (the all-gates-pass and reference-merged-with-content scenarios).
+- [ ] 16.5 Implement failure handling: draft pull request plus the `needs-attention` label plus a spoiler-free issue, resuming from the existing branch on the next run, and the blocked-harness issue. Verify with a dispatch against a fixture challenge whose oracle can't pass (the attempts-exhausted scenario), and with a fixture that needs an unsupported harness kind.
+- [ ] 16.6 Implement revision runs (`revise` and `issue` inputs, and the labeled-issue trigger) on `content/<id>-fix-<n>` branches, closing the issue on merge. Verify the report-fixed-automatically and label-from-an-outsider scenarios with a fixture `content-issue`.
+- [ ] 16.7 Add a usage summary for each challenge (model, turns, tokens, estimated cost) to the workflow run summary, and enforce the spending cap. Verify the cap-reached scenario with a deliberately tiny cap on a dry run.
+- [ ] 16.8 Document the pipeline in `docs/content-pipeline.md` and the README, including the GitHub notification setting for the learner (issues and releases only). Then set `schedule_start` to the date the user ran `handforge init`, set `enabled = true`, and trigger the first real run. Verify that `stream-analytics` (week 7) merges without human action, `content-v0.2.0` is published, the user's `tick` installs it, and no notification the user received contained curriculum text.
 
 ## Workflow follow-up
 
 - Run `openspec validate add-handforge-mvp --strict`, verify the implementation against the specs, then archive the change with `openspec archive add-handforge-mvp`.
-- Plan the next content changes so at least three ready weeks stay ahead of the learner: weeks 7–8 first, then tier 2 (the UDP harness lands with week 12).
-- Plan the harness changes before the weeks that need them: the browser harness before week 20 and the network-simulation harness before week 43.
+- The content pipeline now writes weeks 7–52 automatically. Watch for `needs-attention` and "blocked" issues, which carry no spoilers.
+- Propose harness changes before the pipeline reaches them: UDP before week 12, the browser harness before week 20, and the network simulator before week 43. These are tool changes, so reviewing them spoils nothing.

@@ -2,12 +2,12 @@
 
 ## Context
 
-This is a new project: an empty repository with OpenSpec set up. The motivation is in `proposal.md`, and the required behavior is in `specs/` (11 capabilities). These constraints shape the design:
+This is a new project: an empty repository with OpenSpec set up. The motivation is in `proposal.md`, and the required behavior is in `specs/` (12 capabilities). These constraints shape the design:
 
 - **Single user first, multi-user later.** The first user runs everything locally on Linux (Omarchy/Arch with Hyprland, systemd and the mako notification daemon). The design must not block a future server with accounts.
 - **Rust for the tool and as the main learner language.** TypeScript is only for the few frontend challenges.
 - **Open source on GitHub.** The curriculum is published in the same public repository as the tool, so spoiler protection works on trust plus tooling. It is not secret.
-- **The tool must contain no AI**, and the content must contain no solutions. Coding agents will write the curriculum in later changes, so the format and lint rules have to enforce quality mechanically.
+- **The tool must contain no AI**, and the content must contain no solutions. An automated pipeline (D20) will have an AI agent write the curriculum, and the learner must never read it ahead of time, so the format, lint rules and gates have to enforce quality on their own.
 - **The learner gives about 6–10 hours a week**, mostly evenings and weekends. Core milestones target about 6 hours, and stretch goals add 3–5 more.
 
 ## Goals / Non-Goals
@@ -239,6 +239,7 @@ The content workflow runs on `content-v<semver>` tags:
 - It picks the highest version whose schema is supported, downloads it to a temporary directory, verifies every checksum, and then renames it into `$XDG_DATA_HOME/handforge/content/<ver>/`.
 - It writes the `current` pointer file last, which is the atomic switch. The previous version is kept for `--rollback`.
 - The change summary diffs the two manifests by challenge id. For locked challenges it prints titles only.
+- When `content.auto_update = true` (the default), `tick` runs the same flow at most once every 24 hours. It tracks the last check in `.handforge/cache/update-check` and logs failures quietly. That way content the pipeline publishes on Sunday is installed before the Monday release.
 
 *Alternative:* a git clone of the repository as the content channel. It is still supported as `content.source = "path"`. It was not chosen as the default because it needs git history, has no prebuilt PDFs, and exposes unreleased drafts.
 
@@ -252,7 +253,7 @@ The content workflow runs on `content-v<semver>` tags:
   - Later: `redis-server` and `git`.
 
   This is why several early challenges deliberately match a real tool's command-line or wire format.
-- A `reference` oracle uses a solution in the private repository `handforge-reference`, which CI checks out with a read-only deploy key (secret `REFERENCE_DEPLOY_KEY`). Reference code is never committed to the public repository. The user owns the private repository but should treat it as off-limits.
+- A `reference` oracle uses a solution in the private repository `handforge-reference`. CI checks it out with a read-only deploy key (secret `REFERENCE_DEPLOY_KEY`), and the content pipeline writes it with a separate write key (secret `REFERENCE_WRITE_KEY`, D20). Reference code is never committed to the public repository. The user owns the private repository but should treat it as off-limits.
 - The CI job `oracles` runs every core check of every `ready` challenge against its oracle on content PRs and content tags.
 
 ### D11. AI guardrails in layers
@@ -294,8 +295,8 @@ The content workflow runs on `content-v<semver>` tags:
 | Daily loop | `handforge` (status), `open`, `start`, `check`, `hint`, `bench`, `submit [--push]`, `complete`, `quiz` |
 | Repositories | `repo link <url> [--path]`, `repo create`, `repo status`, `repo guard`, `verify [id\|--all]` |
 | Schedule | `roadmap`, `next --early`, `next --bonus <id>`, `skip`, `unskip`, `pause`, `resume`, `tick` |
-| Setup | `init`, `update [--rollback]`, `doctor`, `guard install/status/hook`, `notify install/uninstall/status/test`, `export` |
-| Authoring | `author lint`, `author new <id>`, `author diagrams`, `author render`, `author bundle`, `author oracle <id>` |
+| Setup | `init`, `update [--rollback]`, `report <id> "<msg>"`, `doctor`, `guard install/status/hook`, `notify install/uninstall/status/test`, `export` |
+| Authoring | `author lint`, `author new <id>`, `author diagrams`, `author render`, `author bundle`, `author oracle <id>`, `author plan`, `author capabilities`, `author gate`, `author verify-review` |
 
 Conventions:
 - Commands built with `clap` (derive).
@@ -339,6 +340,7 @@ The workspace repository holds only configuration, progress and journal. It can 
 - `ci.yml` runs on push and PR: `cargo fmt --check`, `clippy -D warnings`, and `cargo test --workspace` on Linux; a build on macOS; and `handforge author lint curriculum/systems`.
 - `content.yml` is described in D9 and D10.
 - `release.yml` runs on `v*` tags and attaches binaries for `x86_64`/`aarch64` Linux (gnu) and macOS.
+- `content-author.yml` and `content-gates.yml` are the content pipeline (D20).
 - Users can also install with `cargo install --git https://github.com/armansarvardin/handforge handforge-cli`.
 - The repository uses OpenSpec. `openspec/config.yaml` tells applying agents to commit and push after each task group.
 
@@ -451,9 +453,60 @@ The first release has weeks 1–6 `ready` and the rest `planned`. Frontend or fu
 
 The arcs are redis, load-balancer, log-broker, containers, routing, search, crdt, lsm, btree, sql (four parts), raft and orchestrator. Arcs are separate projects that may depend on each other through path dependencies; for example, the orchestrator reuses the container runtime and the load balancer.
 
+### D20. Automated weekly content pipeline
+
+```mermaid
+flowchart LR
+  cron[Sunday 03:00 UTC / manual run] --> plan[author plan<br/>(no AI)]
+  plan -->|empty| done[exit]
+  plan -->|ids| author[Claude Code agent<br/>handforge-author-challenge skill]
+  author --> gates[author gate<br/>(no AI, separate job)]
+  gates -->|fail & attempts left| author
+  gates -->|pass| review[review agent<br/>fresh context, rubric → verdict.json]
+  review -->|fail & attempts left| author
+  review -->|pass| merge[auto squash-merge<br/>+ merge reference branch]
+  merge --> tag[content-vX.Y+1.0 tag] --> release[content.yml publishes bundle]
+  release --> tick[learner's tick auto-update]
+  gates -->|attempts exhausted| attention[draft PR + needs-attention issue]
+```
+
+- **Planning (no AI).** `handforge author plan --json` reads `curriculum/pipeline.toml` and the track, then computes the target `min(len, week_now + lead_weeks)` and the earliest `planned` ids up to `max_per_run`. It stops at the first challenge whose declared `harness` kinds are not in `handforge author capabilities`. The function is pure and unit-tested with spec scenarios, like the release engine.
+- **The authoring agent:**
+  - It is Claude Code running headless in GitHub Actions through `anthropics/claude-code-action`, on one branch `content/<id>` per challenge.
+  - It reads the repository skill `.agents/skills/handforge-author-challenge/SKILL.md`. The skill sets out the procedure: read the catalog entry and earlier arc parts; write the brief, guide, hints, review, diagrams, checks and starter; write the reference solution in the `handforge-reference` checkout on the same branch name; run `handforge author gate --local` until it is green; never print content.
+  - The model and effort come from `pipeline.toml`. The defaults are `claude-opus-5-5` at effort `high`; agentic coding responds well to higher effort, so `xhigh` is worth trying if quality falls short.
+  - Its tool permissions allow edits only under `curriculum/systems/challenges/<id>/`, `curriculum/systems/topics.toml` and the reference checkout. Bash is allowed only for `handforge`, `cargo`, `npx mmdc`, `dot`, `typst` and git on these two repositories. Web search is allowed for researching production examples, and web fetch is denied for learner repositories.
+  - Turns are capped, and the run stops when the reported `total_cost_usd` exceeds the cap.
+  - The exact inputs and flags of the action and the CLI must be checked against current Claude Code docs during implementation.
+- **The gates job** (`content-gates.yml`) runs as a required status check on pull requests labeled `content-pipeline`, with no AI and no write secrets:
+  - `handforge author gate --base origin/main` runs the scope check (the diff touches only the allowed paths and catalog-fixed fields are unchanged), lint at `ready`, the oracle (the reference checked out at the same branch name with the read-only key), starter-negative checks, diagram and PDF rendering, and a dry-run bundle.
+  - It prints a JSON summary that becomes the pull request description table.
+- **Review.** A second Claude Code run with a fresh context uses the skill `.agents/skills/handforge-review-challenge/SKILL.md` and the rubric `docs/authoring-rubric.md`, and writes `verdict.json` (`{verdict: pass|fail, scores: {...}, issues: [...]}`). `handforge author verify-review` checks it against `docs/review-verdict.schema.json`. Review issues are handed to the authoring agent as a file. They are never posted as comments. The review uses the same model as the author by default.
+- **Revision runs.** The workflow also runs on `issues: [labeled]` with the label `content-issue`, after checking that the actor has write permission, and on `workflow_dispatch` with `revise=<id>` and `issue=<n>`. The agent gets the issue text and revises the challenge on `content/<id>-fix-<n>`. Gates, review, scope rules and merge are the same as for new challenges. The issue is closed with the new content version.
+- **Attempts.** The author, gate and review steps loop up to `max_attempts` times within one workflow run. On exhaustion the pipeline marks the pull request as draft, labels it `needs-attention`, and opens or updates a spoiler-free issue. The next run resumes from the existing branch.
+- **Merge and release:**
+  - Branch protection on `main` requires `ci` and `content-gates`, and auto-merge is enabled.
+  - The workflow uses a bot token (secret `CONTENT_BOT_TOKEN`: a GitHub App installation token or a fine-grained PAT scoped to this repository). Events created with the default `GITHUB_TOKEN` don't trigger other workflows, so the bot token is needed for the gates to run on the pull request and for `content.yml` to run on the new tag.
+  - After merge, the workflow merges the matching reference branch with `REFERENCE_WRITE_KEY`, bumps the content minor version, and pushes the `content-v*` tag.
+- **Spoiler-free output.** Pull requests use the title `content: author <id> — <catalog title>`, the label `content-pipeline` and no reviewers. Their description holds only the gate table and usage. Issues name only the challenge id, the gate and the run link. Workflow logs and artifacts may contain content, but they are never sent to the learner. The learner should switch GitHub notifications for this repository to issues and releases only, as described in the README.
+- **Credentials.** The Claude credential is `ANTHROPIC_API_KEY` (billed to the Console organization), or `CLAUDE_CODE_OAUTH_TOKEN` (from `claude setup-token`, for subscription use where that is permitted). Secrets and branch protection are created only after the user confirms.
+
+*Alternatives considered:*
+- **Claude Managed Agents with a scheduled deployment.** Anthropic would host the loop and sandbox, but the container would need the Rust toolchain, typst, mermaid-cli, both repositories and GitHub credentials. GitHub Actions already has all of these next to the gates and branch protection, which keeps everything in the repository.
+- **A Claude Code cloud scheduled task.** Simple to set up, but harder to make the gates required checks and to keep the whole pipeline visible and versioned in the repository.
+- **A human-in-the-loop pull request review.** Rejected, because the learner and maintainer are the same person and reviewing would spoil the challenge.
+
 ## Risks / Trade-offs
 
-- **Writing 52 weeks of high-quality content is a big job** → Ship 6 weeks, warn when fewer than 3 ready weeks are buffered, write content in later tier-sized changes, and gate it with strict lint plus oracle validation.
+- **Writing 52 weeks of high-quality content is a big job** → Ship 6 weeks. The content pipeline (D20) writes the rest about 6 weeks ahead, behind gates that don't use AI, an independent review and oracle validation. Status warns when fewer than 3 ready weeks are buffered.
+- **AI-written content can be subtly wrong while still passing every gate** → Several things guard against this:
+  - Oracles prove the checks are achievable.
+  - Starter-negative checks prove the checks actually test something.
+  - The rubric review catches unclear or wrong explanations.
+  - `handforge report` lets the learner file a spoiler-free `content-issue` (challenge id, milestone, version and their own words). Labeling it starts a revision run under the same gates, which fixes the challenge without anyone reading it. Only collaborators can apply the label, so outsiders can't trigger paid runs.
+- **The agent games its gates** → Gates run in a separate job without AI from a checked-out commit. The scope gate blocks changes to `crates/`, workflows, lint rules and configuration, and branch protection makes these checks required.
+- **Cost overruns or a runaway agent** → Limits on `max_per_run`, `max_attempts`, turns and a spending cap per run apply, and usage is reported in every run summary. Tune `lead_weeks` and the effort level down if spend is too high.
+- **Pipeline secrets in a public repository** → The authoring workflow runs only on `schedule` and `workflow_dispatch`, never on pull requests from forks. Secrets are never exposed to pull-request-triggered jobs. The gate job needs only the read-only reference key, and the bot token's scope is limited to this repository.
 - **Wrong or flaky checks ruin a learner's week** → Validate every core check against an oracle, use generous timeouts, retry only for startup readiness, keep fixtures deterministic, and always show what each case verifies.
 - **Performance thresholds vary by machine** → Use a documented reference machine and `bench.scale`. Performance milestones in tiers 1–2 are stretch by default.
 - **Guardrails can be bypassed** → Use several layers, enforce in the user's main agent, show guard state on every status run, and record an honest statement at completion. This is documented as a commitment device, not as security.
@@ -462,7 +515,7 @@ The arcs are redis, load-balancer, log-broker, containers, routing, search, crdt
 - **Spoilers from the public repository or the private reference repository** → The CLI protects against spoilers, agents applying content changes are told not to echo content to chat (see `openspec/config.yaml`), and reference code never enters the public repository.
 - **Weeks may be too big for the time available** → Core and stretch are split, hours are shown up front, releases are held at `max_active`, and the learner can pause or skip.
 - **Some weeks are Linux-only** (containers, systemd timer) → That matches the user's platform. The guides name the requirements, and the scope will be revisited if macOS support is needed.
-- **Unauthenticated GitHub API rate limits (60 requests/hour)** → `update` makes 2–3 requests, and the background `tick` never calls the network. Evaluation uses git's smart HTTP protocol, not the REST API.
+- **Unauthenticated GitHub API rate limits (60 requests/hour)** → `update` and the daily auto-update check each make 2–3 requests. Evaluation uses git's smart HTTP protocol, not the REST API.
 - **Public solution repositories can be read and copied by anyone, including AI crawlers** → That is the deliberate trade for verifiable public work and a portfolio. Every repository carries `llms.txt` and `AGENTS.md` notices. Learners who want privacy can keep the workspace repository private, but challenge repositories must be public.
 - **Evaluation runs code fetched from the network** → For now it is the learner's own code on the learner's machine. It runs with the harness isolation (temporary directory, process group, timeouts), and git credentials are never used during fetch. A real sandbox is required before evaluating other people's code (D17).
 - **Push and evaluate get out of sync (for example, a force-push after submitting)** → Evaluations pin the full commit SHA, and `verify` reports when a recorded commit can no longer be reached.
@@ -473,11 +526,9 @@ This is a new project, so there is no data to migrate. Rollout:
 
 1. **Phase 0 (now):** a public GitHub repository with this OpenSpec change.
 2. **Phase 1 (this change):** CLI v0.1.0 and content-v0.1.0 with weeks 1–6. The user runs `handforge init` and starts week 1.
-3. **Phase 2 (later changes, staying at least 3 weeks ahead):**
-   - weeks 7–8
-   - the UDP harness, plus weeks 9–19
-   - the browser harness, plus week 20
-   - and so on per tier
+3. **Phase 2 (automatic):** the content pipeline writes weeks 7 onward, about 6 weeks ahead of the learner. Harness changes remain OpenSpec changes that you review, landing before the pipeline needs them; it opens a "blocked" issue when it reaches one:
+   - the UDP harness before week 12
+   - the browser harness before week 20
    - the network-simulation harness before week 43
 4. **Phase 3:** optional mdBook site and macOS support.
 5. **Phase 4:** a multi-user server (D17).

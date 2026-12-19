@@ -15,12 +15,18 @@ Every challenge comes with:
 
 The focus is systems design, algorithms and optimization, the skills that matter in production and in interviews. At least 90% of challenges are backend/systems work in Rust; a few are TypeScript frontends.
 
+## Where the weekly challenges come from
+
+The first six challenges are written by hand. After that, a scheduled GitHub Actions pipeline writes the next challenges in the catalog about six weeks ahead of you. It runs Claude Code headless with a repository skill. Each challenge must pass gates that use no AI: lint, a reference solution that passes every check, starter code that fails them, rendering and a bundle dry run. A separate AI review against a written rubric must also pass. Then the challenge merges and ships as a content release, which `handforge tick` installs on its own. Pull requests, issues and logs never show challenge text, so you can follow along without spoilers. Reference solutions stay in a private repository. If something is broken, `handforge report` files a spoiler-free issue that triggers a revision run.
+
+Tip: set GitHub notifications for this repository to **Issues and Releases** only, so pull request diffs never reach your inbox.
+
 ## Status
 
 🚧 **Specification phase.** The full spec is in [`openspec/changes/add-handforge-mvp/`](openspec/changes/add-handforge-mvp/):
 
 - [proposal](openspec/changes/add-handforge-mvp/proposal.md): why and what
-- [specs](openspec/changes/add-handforge-mvp/specs/): behavior contracts for 11 capabilities
+- [specs](openspec/changes/add-handforge-mvp/specs/): behavior contracts for 12 capabilities, including the automated content pipeline
 - [design](openspec/changes/add-handforge-mvp/design.md): architecture and the 52-week catalog
 - [tasks](openspec/changes/add-handforge-mvp/tasks.md): the implementation plan
 

@@ -28,7 +28,7 @@ Each challenge SHALL be a directory named after its id. It SHALL contain `challe
 - supported languages, with build and run commands for each
 - topic ids and at least one core skill area
 - the `real_world_system` it mirrors
-- prerequisites, an optional arc id and part number, and an oracle declaration
+- prerequisites, an optional arc id and part number, the check-harness kinds the challenge needs, and an oracle declaration
 
 #### Scenario: Difficulty out of range
 - **WHEN** a manifest declares `difficulty = 7`

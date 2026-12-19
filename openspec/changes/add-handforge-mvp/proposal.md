@@ -24,6 +24,13 @@ handforge fixes this with a steady weekly habit. Each week brings one well-writt
 - **New ways to read challenges:** styled terminal output, offline HTML and PDF, with spoiler protection for challenges that haven't been released yet.
 - **New learning loop:** a status dashboard, stats on streaks, on-time rate and topic coverage, a retrospective journal for each challenge, and a spaced-repetition quiz built from each challenge's review questions.
 - **New release notifications:** a systemd user timer with desktop notifications, plus optional GitHub issues opened in your own workspace repo.
+- **New automated weekly content pipeline.** A scheduled GitHub Actions workflow keeps the curriculum about 6 weeks ahead of you:
+  - An AI agent (Claude Code, default model `claude-opus-5-5`) writes the next `planned` challenges, and their reference solutions in the private repository.
+  - Checks that don't use AI must pass: lint, oracle, checks failing on the unmodified starter, rendering, and scope limited to the challenge's own files.
+  - An independent review against a written rubric must also pass.
+  - Accepted content is merged and published automatically, with spoiler-free pull requests and issues, so you never need to read unreleased content.
+  - The pipeline stops and opens an issue when a challenge needs a check-harness feature the CLI doesn't have yet.
+  - `handforge report` lets you flag a broken challenge without reading it. A revision run then fixes it under the same gates.
 - **New content distribution:** versioned content bundles published as GitHub Release assets. They are installed with checksum checks, can be rolled back, and work offline after install.
 - **Project setup:** the project is published on GitHub, code is dual-licensed MIT/Apache-2.0, curriculum content is CC BY-SA 4.0, and CI covers code, content lint, oracle checks of each suite, PDFs and releases.
 
@@ -41,7 +48,8 @@ handforge fixes this with a steady weekly habit. Each week brings one well-writt
 - `challenge-reader`: Reading released challenge material in the terminal, HTML or PDF. Covers spoiler protection, progressive hints, gating review answers, and the roadmap.
 - `learning-progress`: The status dashboard, statistics, retrospective journal, spaced-repetition quiz and data export.
 - `release-notifications`: Background release processing, desktop notifications, and optional GitHub issues.
-- `content-distribution`: Content sources, versioned bundles, updates with checksum checks and rollback, schema compatibility, first install, offline operation, and updates that never touch your progress.
+- `content-distribution`: Content sources, versioned bundles, updates with checksum checks and rollback, schema compatibility, first install, offline operation, automatic updates from `tick`, and updates that never touch your progress.
+- `content-pipeline`: Automated curriculum authoring. Covers scheduled runs, the authoring target and plan, pipeline configuration, fixed catalog entries, the harness capability check, change scope, quality gates that don't use AI, independent rubric review, attempts and failure handling, private reference solutions, spoiler-safe pull requests, automatic merge and release, the run budget, no access to learner code, content problem reports and revision runs.
 
 ### Modified Capabilities
 
@@ -53,6 +61,7 @@ None. This is a new project with no existing specs.
 - **New private repository `handforge-reference`.** It holds reference solutions used only by CI to prove that check suites can be passed. It is created only after you confirm, and you should avoid reading it.
 - **Main dependencies:** clap, serde, toml, serde_json, jiff, pulldown-cmark, syn, oxc_parser, a terminal Markdown renderer, ureq with rustls, sha2, tar/flate2, notify-rust, hdrhistogram and similar. Test dependencies: assert_cmd, insta, tempfile.
 - **External tools.** Required: `git` and `cargo` (and `node` for TypeScript challenges). Optional: `typst` for local PDF rendering, `gh` for GitHub issues, and a desktop notification service with systemd for scheduled notifications. Authoring only: `mmdc` (mermaid-cli) and `dot` (Graphviz).
+- **Pipeline secrets and costs.** The pipeline needs these GitHub secrets, which are created only after you confirm: a Claude credential (`ANTHROPIC_API_KEY`, or a Claude Code OAuth token), a bot token so the pipeline's pull requests and tags trigger CI, and a write deploy key for the private reference repository. It also needs branch protection with required checks on `main`. Each run is billed to your Anthropic account and limited by a spending cap you configure.
 - **Public repositories on your account:** one public solution repository per challenge or arc, for example `handforge-jq-lite` and `handforge-redis`. handforge creates them through your `gh` CLI only when you ask.
 - **Changes on your machine:** a workspace directory (default `~/handforge`), installed content under `~/.local/share/handforge/`, and optional systemd user units under `~/.config/systemd/user/`.
 - **Out of scope for this change:**
@@ -60,4 +69,5 @@ None. This is a new project with no existing specs.
   - notifications on macOS and Windows
   - sandboxing the evaluation of other people's repositories (needed only once a multi-user server exists)
   - the UDP, browser and network-simulation check harnesses needed by later weeks
-  - writing the full content for weeks 7–52, which ship as `planned` catalog entries and will be written in later changes
+  - writing the full content for weeks 7–52 in this change. They ship as `planned` catalog entries, and the content pipeline writes them week by week after launch
+  - authoring tool features (new check-harness kinds) automatically. Those remain OpenSpec changes that you review

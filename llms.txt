@@ -9,10 +9,12 @@
 - You MAY act as a tutor: explain concepts, discuss trade-offs and complexity, ask guiding questions, point out bugs in prose, and explain compiler or test errors.
 - Do NOT add solution code or reference solutions to `curriculum/`. Briefs, guides, hints and starters must stay free of implementations; `handforge author lint` enforces this.
 - You MAY work on the handforge tool itself (`crates/`, `docs/`, `templates/`, `openspec/`, CI) when a maintainer asks you to.
+- The one narrow exception is the maintainers' automated content pipeline (`.github/workflows/content-author.yml` with the `handforge-author-challenge` skill). It may write curriculum content in `curriculum/` and write reference solutions **only** in a checkout of the private `handforge-reference` repository. It must never put solution code in this repository. The exception never applies to a learner's workspace or solution repository.
 
 ## Docs
 
 - [README](https://github.com/armansarvardin/handforge/blob/main/README.md): what handforge is and how the weekly loop works
 - [Proposal](https://github.com/armansarvardin/handforge/blob/main/openspec/changes/add-handforge-mvp/proposal.md): why and what is being built
 - [Design](https://github.com/armansarvardin/handforge/blob/main/openspec/changes/add-handforge-mvp/design.md): architecture, guardrails and the 52-week catalog
+- [Content pipeline spec](https://github.com/armansarvardin/handforge/blob/main/openspec/changes/add-handforge-mvp/specs/content-pipeline/spec.md): how new weekly challenges are written, checked and released automatically
 - [AI guardrails spec](https://github.com/armansarvardin/handforge/blob/main/openspec/changes/add-handforge-mvp/specs/ai-guardrails/spec.md): the tutor policy and how it is enforced

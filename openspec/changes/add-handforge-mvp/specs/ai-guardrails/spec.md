@@ -7,13 +7,19 @@ Keeps the code in every challenge hand-written. AI assistants are limited to the
 ## ADDED Requirements
 
 ### Requirement: No generative AI in handforge
-handforge SHALL NOT call AI or LLM services and SHALL NOT generate solution code. All hints, feedback and explanations SHALL be written in advance by content authors. Only these SHALL make network connections:
+The handforge CLI SHALL NOT call AI or LLM services and SHALL NOT generate solution code. Hints, feedback and explanations SHALL be written in advance. AI writes curriculum content only in the content pipeline in the repository's CI.
+
+#### Scenario: No AI requests from the CLI
+- **WHEN** any handforge command runs
+- **THEN** it makes no request to an AI or LLM service
+
+### Requirement: Limited network access
+Only these SHALL make network connections, and checks SHALL use loopback connections only:
 - `handforge update`
+- the daily update check in `handforge tick` when `content.auto_update` is on
 - `handforge submit` and `handforge verify`, which fetch the learner's public repository
 - `handforge repo link`, `handforge repo create` and `handforge repo status`
-- the optional GitHub integration
-
-Checks use loopback connections only.
+- `handforge report` and the optional GitHub integration
 
 #### Scenario: Commands work without network access
 - **WHEN** `status`, `open`, `start`, `hint`, `check`, `bench`, `complete` and `quiz` run on a machine with no network access apart from loopback

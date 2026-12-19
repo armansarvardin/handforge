@@ -6,7 +6,9 @@ context: |
   Curriculum content (briefs, guides, hints, review answers, starters) MUST NOT
   contain solution code. Reference solutions live only in the private
   handforge-reference repository, never in this repository.
-  handforge itself MUST NOT call AI/LLM services at runtime.
+  handforge itself MUST NOT call AI/LLM services at runtime. AI authoring happens
+  only in the CI content pipeline (content-author.yml + the handforge-author-challenge
+  skill), never in a learner workspace or solution repository.
   Single-user first: keep handforge-core free of I/O so a future multi-user
   server can reuse it.
   Systems challenges stay at or above 90% of every track; TypeScript is used only

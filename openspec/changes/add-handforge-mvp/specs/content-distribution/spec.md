@@ -56,7 +56,7 @@ If no content is installed and the source is the release channel, `handforge ini
 - **THEN** the command fails before creating the workspace, explaining how to retry online or use `--content <path>`
 
 ### Requirement: Offline operation
-Once content is installed, every command SHALL work without network access, except `handforge update`, `handforge submit`, `handforge verify`, the `handforge repo` commands that contact the remote, and the GitHub integration.
+Once content is installed, every command SHALL work without network access, except `handforge update`, `handforge submit`, `handforge verify`, the `handforge repo` commands that contact the remote, `handforge report`, and the GitHub integration. The automatic update check in `handforge tick` is the one exception that still runs offline: it fails quietly.
 
 #### Scenario: Weekly loop offline
 - **WHEN** the learner runs `status`, `open`, `start`, `check`, `hint`, `complete` and `quiz` without network access
@@ -78,3 +78,19 @@ A content update SHALL NOT change which challenges are completed, unlocked, acti
 - **WHEN** an update changes the guide of a started challenge
 - **THEN** the guide in that challenge's `docs/` directory is unchanged
 - **AND** `handforge status` notes that refreshed documents are available through `handforge start --refresh-docs`
+
+### Requirement: Automatic content updates
+When `content.auto_update = true`, which is the default, `handforge tick` SHALL check for a newer compatible bundle at most once every 24 hours. It SHALL install the bundle with the same verification and atomic switch-over as `handforge update`. A failed check or install SHALL be logged, SHALL leave the installed content unchanged, and SHALL NOT fail `tick`.
+
+#### Scenario: New content arrives before the release
+- **GIVEN** the content pipeline published a new bundle on Sunday
+- **WHEN** `tick` runs on Sunday evening and its last check was more than 24 hours ago
+- **THEN** the new bundle is installed, so the challenge due on Monday is ready when its slot comes
+
+#### Scenario: Offline tick
+- **WHEN** `tick` runs without network access and an update check is due
+- **THEN** the check failure is logged, releases are processed with the installed content, and `tick` exits with status zero
+
+#### Scenario: Auto-update disabled
+- **WHEN** `content.auto_update = false`
+- **THEN** `tick` never contacts the network, and content changes only through `handforge update`
