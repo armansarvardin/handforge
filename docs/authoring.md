@@ -13,6 +13,7 @@ $ handforge author lint curriculum/systems --json
 $ handforge author render curriculum/systems  # brief.pdf and guide.pdf for each ready challenge (needs typst)
 $ handforge author diagrams curriculum/systems # render diagrams/*.mmd, *.dot and *.typ to the .svg next to them
 $ handforge author oracle http-server         # run the core checks against the declared oracle
+$ handforge author oracle --ready             # the same for every ready challenge (the release check)
 $ handforge author gate --local               # every gate of the content pipeline, on your working tree
 $ handforge author plan                       # which planned challenges the pipeline writes next
 $ handforge author capabilities               # the check-harness kinds this handforge can run
@@ -156,7 +157,7 @@ A `ready` challenge declares an oracle that proves its core checks are passable:
 
 The content release pipeline runs every core check of every `ready` challenge against its oracle. A failing check blocks the release. Use `reference_for = ["m3"]` on an external oracle when some milestones need the reference solution instead; an entry can also name single cases (`"m3/evicts-oldest"`).
 
-`handforge author oracle <id>` runs the core checks against the oracle and prints milestone and case ids only. `--details` prints the full failure reports, which quote check content.
+`handforge author oracle <id>` runs the core checks against the oracle and prints milestone and case ids only. `--details` prints the full failure reports, which quote check content. `handforge author oracle --ready` does the same for every ready challenge in the track; `content.yml` runs it before each content release.
 
 - **External.** `command` replaces the solution's run command, and the case arguments follow it. `{fixtures}` is substituted. For server suites, an optional `server` command starts the server instead, with `{port}` substituted; the check file's `[server]` arguments are then ignored. Every executable in `requires` must be on `PATH`.
 - **Reference.** The reference solution lives at `<checkout>/<track id>/<challenge id>/` in the `handforge-reference` checkout. It is a project like a learner's repository, built and run with the manifest's `languages.rust` commands (or the first language) and held to the same dependency policy. The checkout is `--reference <dir>`, else `$HANDFORGE_REFERENCE`, else `../handforge-reference` next to this repository. Every file of a reference solution starts with a comment containing `HANDFORGE-REFERENCE`; the scope gate rejects any public file that contains the marker.

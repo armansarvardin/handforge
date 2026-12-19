@@ -389,3 +389,49 @@ fn diagrams_check_reports_a_missing_tool() {
     );
     assert!(stdout.contains("checked 0 diagrams: 1 failed"), "{stdout}");
 }
+
+#[test]
+fn oracle_ready_validates_every_ready_challenge() {
+    let f = fixture();
+    let run = |args: &[&str]| {
+        Command::cargo_bin("handforge")
+            .unwrap()
+            .current_dir(&f.repo)
+            .env("HANDFORGE_REFERENCE", &f.reference)
+            .args(["author", "oracle"])
+            .args(args)
+            .output()
+            .unwrap()
+    };
+    // On the content branch, toy-kv is ready and its reference passes.
+    let out = run(&["--ready", "--json"]);
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let v: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    let runs = v.as_array().unwrap();
+    assert!(runs.iter().any(|r| r["challenge"] == "toy-kv"), "{v:#}");
+    let out = run(&["--ready"]);
+    let text = String::from_utf8_lossy(&out.stdout);
+    assert!(
+        text.contains("ready challenges pass their oracle"),
+        "{text}"
+    );
+    // A missing reference fails the release check.
+    fs::remove_dir_all(f.reference.join("systems/toy-kv")).unwrap();
+    assert!(!run(&["--ready"]).status.success());
+    // `--ready` and an id are exclusive; one of them is required.
+    assert_eq!(run(&["--ready", "toy-kv"]).status.code(), Some(2));
+    assert_eq!(run(&[]).status.code(), Some(2));
+    // With nothing ready (the base commit), the check passes trivially.
+    git(&f.repo, &["checkout", "-q", "main"]);
+    let out = run(&["--ready"]);
+    assert!(out.status.success());
+    let text = String::from_utf8_lossy(&out.stdout);
+    assert!(
+        text.contains("ready challenges pass") || text.contains("no ready challenges"),
+        "{text}"
+    );
+}

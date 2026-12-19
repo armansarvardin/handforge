@@ -1,0 +1,147 @@
+name: content
+
+# Publishes a content release on `content-v<semver>` tags (design D9):
+# lint → oracles for every ready challenge → PDFs → bundle → GitHub release,
+# then installs it with `handforge update` in a clean HOME.
+# Any failing step publishes nothing.
+#
+# `workflow_dispatch` is a dry run: it runs every step except publishing and
+# uploads the bundle as a workflow artifact instead.
+#
+# Logs and release notes carry no curriculum text: the oracle step prints
+# case ids only (no `--details`), and the release notes are generic.
+
+on:
+  push:
+    tags: ["content-v*"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Content version for the dry-run bundle
+        default: 0.0.0
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: content-release
+  cancel-in-progress: false
+
+env:
+  CARGO_TERM_COLOR: always
+  TYPST_VERSION: 0.15.1
+
+jobs:
+  release:
+    name: content release
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    env:
+      REFERENCE_KEY: ${{ secrets.REFERENCE_DEPLOY_KEY }}
+      PUBLISH: ${{ startsWith(github.ref, 'refs/tags/content-v') }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Resolve the content version
+        id: version
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          if [ "$PUBLISH" = true ]; then
+            version="${GITHUB_REF_NAME#content-v}"
+            # Only content that is on main gets published.
+            git fetch -q origin main
+            if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+              echo "::error::$GITHUB_REF_NAME does not point at a commit on main"
+              exit 1
+            fi
+          else
+            version="${INPUT_VERSION:-0.0.0}"
+          fi
+          if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::content version \`$version\` must look like 1.2.3"
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "content version $version (publish: $PUBLISH)"
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Build handforge
+        run: |
+          cargo build --release --locked -p handforge-cli
+          echo "$GITHUB_WORKSPACE/target/release" >> "$GITHUB_PATH"
+      - name: Install typst and the external oracle tools
+        run: |
+          curl -fsSL "https://github.com/typst/typst/releases/download/v${TYPST_VERSION}/typst-x86_64-unknown-linux-musl.tar.xz" | tar -xJ -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/typst-x86_64-unknown-linux-musl" >> "$GITHUB_PATH"
+          sudo apt-get update -q
+          sudo apt-get install -y -q --no-install-recommends jq memcached gzip grep
+
+      - name: Lint
+        run: handforge author lint curriculum/systems
+
+      - name: Check out the reference solutions
+        if: env.REFERENCE_KEY != ''
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ github.repository_owner }}/handforge-reference
+          ssh-key: ${{ secrets.REFERENCE_DEPLOY_KEY }}
+          path: .handforge-reference
+          persist-credentials: false
+      - name: Validate the oracles of ready challenges
+        run: |
+          if [ -n "$REFERENCE_KEY" ]; then
+            export HANDFORGE_REFERENCE="$GITHUB_WORKSPACE/.handforge-reference"
+          else
+            echo "::notice::REFERENCE_DEPLOY_KEY is not set; challenges with a reference oracle will fail"
+            export HANDFORGE_REFERENCE="$RUNNER_TEMP/no-reference"
+          fi
+          handforge author oracle --ready --track curriculum/systems
+      - name: Remove the reference checkout
+        if: always()
+        run: rm -rf .handforge-reference
+
+      - name: Render the PDFs
+        run: handforge author render curriculum/systems
+
+      - name: Build the bundle
+        run: |
+          handforge author bundle curriculum --content-version "${{ steps.version.outputs.version }}" --out dist
+          ls -l dist
+
+      - name: Upload the dry-run bundle
+        if: env.PUBLISH != 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: handforge-content-${{ steps.version.outputs.version }}
+          path: dist/*
+          if-no-files-found: error
+
+      - name: Publish the release
+        if: env.PUBLISH == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" \
+            "dist/handforge-content-${VERSION}.tar.gz" dist/content-index.json \
+            --title "Content ${VERSION}" \
+            --notes "Content release ${VERSION}. \`handforge update\` installs it, and \`handforge tick\` does so on its own when \`content.auto_update\` is on. Run \`handforge roadmap\` to see what it unlocks."
+      - name: Verify with handforge update in a clean HOME
+        if: env.PUBLISH == 'true'
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          home="$(mktemp -d)"
+          out="$(env -u XDG_DATA_HOME -u XDG_CONFIG_HOME -u XDG_STATE_HOME -u XDG_CACHE_HOME HOME="$home" handforge update)"
+          echo "$out"
+          case "$out" in
+            *"installed content "*) ;;
+            *) echo "::error::handforge update did not install the new content"; exit 1 ;;
+          esac
+          test -f "$home/.local/share/handforge/content/${VERSION}/manifest.json" \
+            || { echo "::error::content ${VERSION} is not installed"; ls -R "$home/.local/share/handforge" | head -20; exit 1; }

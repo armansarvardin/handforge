@@ -13,7 +13,7 @@ use std::process::ExitCode;
 
 use anyhow::Result;
 use handforge_content::load::{LoadedChallenge, load_track};
-use handforge_core::model::{ChallengeManifest, LanguageSpec, Oracle};
+use handforge_core::model::{ChallengeManifest, LanguageSpec, Oracle, Status};
 use handforge_harness::{
     CaseStatus, ChallengeTarget, CheckReport, CheckRequest, RunStatus, load_check_file, run_checks,
 };
@@ -328,7 +328,7 @@ fn run_reference(
     Ok(())
 }
 
-/// `handforge author oracle <id>`.
+/// `handforge author oracle <id>` and `handforge author oracle --ready`.
 pub fn run(args: OracleArgs) -> Result<ExitCode> {
     let root = match args.track {
         Some(t) => t,
@@ -341,12 +341,21 @@ pub fn run(args: OracleArgs) -> Result<ExitCode> {
             root.display()
         )));
     }
-    let Some(ch) = loaded.get(&args.id) else {
-        return Err(usage(format!(
-            "`{}` is not a challenge in {}",
-            args.id,
-            root.display()
-        )));
+    let selected: Vec<_> = match &args.id {
+        Some(id) => match loaded.get(id) {
+            Some(ch) => vec![ch],
+            None => {
+                return Err(usage(format!(
+                    "`{id}` is not a challenge in {}",
+                    root.display()
+                )));
+            }
+        },
+        None => loaded
+            .challenges
+            .iter()
+            .filter(|c| c.manifest.status == Status::Ready)
+            .collect(),
     };
     let track_id = loaded
         .track
@@ -356,13 +365,29 @@ pub fn run(args: OracleArgs) -> Result<ExitCode> {
     let repo_root = super::repo_root_of(&root);
     let reference = reference_root(args.reference.as_deref(), &repo_root);
     let mut err = std::io::stderr();
-    let run = run_oracle(&track_id, ch, &reference, &mut err)?;
-    if args.json {
-        println!("{}", serde_json::to_string_pretty(&run)?);
-    } else {
-        print_run(&run, args.details)?;
+    let mut runs = Vec::with_capacity(selected.len());
+    for ch in selected {
+        runs.push(run_oracle(&track_id, ch, &reference, &mut err)?);
     }
-    Ok(if run.passed() {
+    let passed = runs.iter().all(OracleRun::passed);
+    if args.json {
+        if args.id.is_some() {
+            println!("{}", serde_json::to_string_pretty(&runs[0])?);
+        } else {
+            println!("{}", serde_json::to_string_pretty(&runs)?);
+        }
+    } else if runs.is_empty() {
+        println!("no ready challenges in {}", root.display());
+    } else {
+        for run in &runs {
+            print_run(run, args.details)?;
+        }
+        if args.id.is_none() {
+            let ok = runs.iter().filter(|r| r.passed()).count();
+            println!("{ok}/{} ready challenges pass their oracle", runs.len());
+        }
+    }
+    Ok(if passed {
         ExitCode::SUCCESS
     } else {
         ExitCode::from(FAILED)

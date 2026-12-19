@@ -503,8 +503,12 @@ pub struct VerifyReviewArgs {
 
 #[derive(Debug, Args)]
 pub struct OracleArgs {
-    /// The challenge id.
-    pub id: String,
+    /// The challenge id. Omit it with `--ready`.
+    #[arg(required_unless_present = "ready", conflicts_with = "ready")]
+    pub id: Option<String>,
+    /// Validate every ready challenge in the track (the release check).
+    #[arg(long)]
+    pub ready: bool,
     /// Track directory. Defaults like `author lint`.
     #[arg(long, value_name = "DIR")]
     pub track: Option<PathBuf>,
