@@ -71,6 +71,8 @@ handforge export --json       # your full progress as versioned JSON, for backup
 handforge update              # install new content now (`tick` does it on its own once a day)
 ```
 
+`update` reads the release list anonymously. If GitHub answers 403 because the anonymous rate limit ran out (common on shared networks), wait or export `GITHUB_TOKEN` (or `GH_TOKEN`); handforge sends it only to that one API call and never stores it.
+
 ### Why challenge repositories must be public
 
 A challenge counts as complete only when the code you published passes. `handforge submit` fetches your repository **anonymously** from a clean checkout, builds it and runs the full suite, so handforge never needs or stores a GitHub token. That only works for public repositories: a private one answers 401 and `submit` tells you so. Public repositories also make your work a portfolio.

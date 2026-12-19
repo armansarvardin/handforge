@@ -1,5 +1,7 @@
 //! GitHub Releases discovery and downloads for content bundles
-//! (unauthenticated REST API over rustls).
+//! (GitHub REST API over rustls). The release list is fetched without
+//! credentials unless `GITHUB_TOKEN` or `GH_TOKEN` is set, which lifts the
+//! low unauthenticated rate limit shared by everyone behind one address.
 
 use std::collections::BTreeMap;
 use std::io::Write;
@@ -20,6 +22,15 @@ pub fn api_base() -> String {
         .unwrap_or_else(|| "https://api.github.com".to_string())
         .trim_end_matches('/')
         .to_string()
+}
+
+/// The token sent with release-list requests, if the environment has one.
+fn api_token() -> Option<String> {
+    ["GITHUB_TOKEN", "GH_TOKEN"]
+        .iter()
+        .filter_map(|k| std::env::var(k).ok())
+        .map(|v| v.trim().to_string())
+        .find(|v| !v.is_empty())
 }
 
 fn agent() -> Agent {
@@ -60,11 +71,23 @@ pub struct Release {
 /// `repo`, newest first.
 pub fn list(repo: &str) -> Result<Vec<Release>, String> {
     let url = format!("{}/repos/{repo}/releases?per_page=100", api_base());
-    let mut resp = agent()
+    let mut req = agent()
         .get(&url)
-        .header("Accept", "application/vnd.github+json")
-        .call()
-        .map_err(|e| format!("cannot list releases of {repo} ({url}): {e}"))?;
+        .header("Accept", "application/vnd.github+json");
+    let token = api_token();
+    if let Some(t) = &token {
+        req = req.header("Authorization", format!("Bearer {t}"));
+    }
+    let mut resp = req.call().map_err(|e| {
+        let hint = match (&e, &token) {
+            (ureq::Error::StatusCode(403 | 429), None) => {
+                "; GitHub may be rate-limiting unauthenticated requests from this address: \
+                 try again later, or set GITHUB_TOKEN"
+            }
+            _ => "",
+        };
+        format!("cannot list releases of {repo} ({url}): {e}{hint}")
+    })?;
     let text = resp
         .body_mut()
         .with_config()

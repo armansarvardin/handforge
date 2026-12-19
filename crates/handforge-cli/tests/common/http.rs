@@ -8,27 +8,41 @@ use std::path::Path;
 use std::sync::{Arc, Mutex};
 
 type Routes = Arc<Mutex<HashMap<String, (u16, Vec<u8>)>>>;
+/// Path → the `Authorization` header of each request to it (`None` when absent).
+type Seen = Arc<Mutex<HashMap<String, Vec<Option<String>>>>>;
 
 pub struct Server {
     pub base: String,
     routes: Routes,
+    seen: Seen,
     releases: Mutex<Vec<serde_json::Value>>,
 }
 
-fn handle(mut stream: TcpStream, routes: &Routes) {
+fn handle(mut stream: TcpStream, routes: &Routes, seen: &Seen) {
     let mut reader = BufReader::new(stream.try_clone().unwrap());
     let mut request = String::new();
     if reader.read_line(&mut request).is_err() {
         return;
     }
+    let mut authorization = None;
     loop {
         let mut line = String::new();
         if reader.read_line(&mut line).unwrap_or(0) == 0 || line == "\r\n" {
             break;
         }
+        if let Some((name, value)) = line.split_once(':')
+            && name.eq_ignore_ascii_case("authorization")
+        {
+            authorization = Some(value.trim().to_string());
+        }
     }
     let target = request.split_whitespace().nth(1).unwrap_or("/");
     let path = target.split('?').next().unwrap_or("/").to_string();
+    seen.lock()
+        .unwrap()
+        .entry(path.clone())
+        .or_default()
+        .push(authorization);
     let (status, body) = routes
         .lock()
         .unwrap()
@@ -48,16 +62,18 @@ impl Server {
         let listener = TcpListener::bind("127.0.0.1:0").unwrap();
         let base = format!("http://{}", listener.local_addr().unwrap());
         let routes: Routes = Arc::default();
-        let r = routes.clone();
+        let seen: Seen = Arc::default();
+        let (r, w) = (routes.clone(), seen.clone());
         std::thread::spawn(move || {
             for stream in listener.incoming().flatten() {
-                let r = r.clone();
-                std::thread::spawn(move || handle(stream, &r));
+                let (r, w) = (r.clone(), w.clone());
+                std::thread::spawn(move || handle(stream, &r, &w));
             }
         });
         let s = Server {
             base,
             routes,
+            seen,
             releases: Mutex::new(Vec::new()),
         };
         s.set(
@@ -66,6 +82,17 @@ impl Server {
             b"[]".to_vec(),
         );
         s
+    }
+
+    /// The `Authorization` header of every request to `path` so far.
+    #[allow(dead_code)]
+    pub fn authorizations(&self, path: &str) -> Vec<Option<String>> {
+        self.seen
+            .lock()
+            .unwrap()
+            .get(path)
+            .cloned()
+            .unwrap_or_default()
     }
 
     pub fn set(&self, path: &str, status: u16, body: Vec<u8>) {

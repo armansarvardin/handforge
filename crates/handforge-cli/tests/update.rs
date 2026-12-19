@@ -228,3 +228,40 @@ fn author_bundle_writes_the_tarball_and_index() {
         .stderr(predicate::str::contains("no bundle was written"));
     assert!(!out2.exists());
 }
+
+#[test]
+fn a_github_token_is_sent_only_when_set_and_a_rate_limit_explains_itself() {
+    const LIST: &str = "/repos/armansarvardin/handforge/releases";
+    let env = Env::new();
+    let server = Server::start();
+    server.publish(&env.content, "0.1.0", None, false);
+    init_from_release(&env, &server);
+    assert_eq!(server.authorizations(LIST), vec![None]);
+
+    env.cmd_release(T0, &server.base)
+        .arg("update")
+        .env("GH_TOKEN", "fixture-token")
+        .assert()
+        .success();
+    assert_eq!(
+        server
+            .authorizations(LIST)
+            .last()
+            .cloned()
+            .flatten()
+            .as_deref(),
+        Some("Bearer fixture-token")
+    );
+
+    server.set(
+        LIST,
+        403,
+        b"{\"message\":\"API rate limit exceeded\"}".to_vec(),
+    );
+    env.cmd_release(T0, &server.base)
+        .arg("update")
+        .assert()
+        .failure()
+        .stderr(predicate::str::contains("set GITHUB_TOKEN"));
+    assert_eq!(env.current_content(), "0.1.0");
+}

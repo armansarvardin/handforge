@@ -153,6 +153,8 @@ jobs:
         if: env.PUBLISH == 'true'
         env:
           VERSION: ${{ steps.version.outputs.version }}
+          # Runners share addresses, so the unauthenticated API limit runs out.
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
           home="$(mktemp -d)"
           # A new release can take a moment to show in the release list.
