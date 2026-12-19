@@ -134,8 +134,13 @@ jobs:
           GH_REPO: ${{ github.repository }}
           VERSION: ${{ steps.version.outputs.version }}
         run: |
-          gh release create "$GITHUB_REF_NAME" \
-            "dist/handforge-content-${VERSION}.tar.gz" dist/content-index.json \
+          assets=("dist/handforge-content-${VERSION}.tar.gz" dist/content-index.json)
+          # A re-run replaces the assets of the release it created.
+          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" "${assets[@]}" --clobber
+            exit 0
+          fi
+          gh release create "$GITHUB_REF_NAME" "${assets[@]}" \
             --latest=false \
             --title "Content ${VERSION}" \
             --notes "Content release ${VERSION}. \`handforge update\` installs it, and \`handforge tick\` does so on its own when \`content.auto_update\` is on. Run \`handforge roadmap\` to see what it unlocks."
@@ -145,7 +150,12 @@ jobs:
           VERSION: ${{ steps.version.outputs.version }}
         run: |
           home="$(mktemp -d)"
-          out="$(env -u XDG_DATA_HOME -u XDG_CONFIG_HOME -u XDG_STATE_HOME -u XDG_CACHE_HOME HOME="$home" handforge update)"
+          # A new release can take a moment to show in the release list.
+          for attempt in 1 2 3 4 5 6; do
+            out="$(env -u XDG_DATA_HOME -u XDG_CONFIG_HOME -u XDG_STATE_HOME -u XDG_CACHE_HOME HOME="$home" handforge update 2>&1)" && break
+            echo "attempt $attempt: $out"
+            sleep 10
+          done
           echo "$out"
           case "$out" in
             *"installed content "*) ;;

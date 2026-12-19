@@ -136,7 +136,8 @@ fn render(i: &Inputs) -> String {
                     .as_array()
                     .map_or(gate["problems"].as_u64().unwrap_or(0) as usize, Vec::len);
                 let mut summary = cell(gate["summary"].as_str().unwrap_or(""));
-                if problems > 0 && status != "pass" {
+                // Some summaries already give the count ("…, 2 problems").
+                if problems > 0 && status != "pass" && !summary.contains("problem") {
                     let _ = write!(
                         summary,
                         " ({problems} problem{})",
@@ -389,6 +390,26 @@ mod tests {
         });
         assert!(
             body.contains("| lint | ❌ fail | 2 errors, 0 warnings at ready (2 problems) |"),
+            "{body}"
+        );
+
+        // A summary that already counts its problems isn't counted twice.
+        let g = serde_json::json!({"passed": false, "gates": [
+            {"gate": "scope", "status": "fail", "summary": "0 challenges, 1 changed file, 2 problems", "problems": 2}
+        ]});
+        let body = render(&Inputs {
+            challenge: "toy",
+            title: None,
+            week: None,
+            branch: None,
+            issue: None,
+            outcome: None,
+            gate: Some(g),
+            review: None,
+            usage: vec![],
+        });
+        assert!(
+            body.contains("| scope | ❌ fail | 0 challenges, 1 changed file, 2 problems |"),
             "{body}"
         );
     }
