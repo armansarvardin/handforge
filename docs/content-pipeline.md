@@ -97,6 +97,7 @@ Check with `gh secret list` (names only) and `gh api repos/<owner>/handforge/bra
   - `revise` with `issue`: a revision run (below).
   - `dry_run`: author and gate, but push nothing.
   - `fixture`: run the whole loop against the test fixture with the fake agent. It uses no AI and no secrets, and pushes nothing. It is the quickest check that the pipeline itself works.
+  - `fixture_mode`, with `fixture`: the scenario. `good` and `review-fail` (the review sends the challenge back, then attempts run out), `broken-oracle` (attempts run out on the oracle gate), `cap` (the spending cap stops the run) and `blocked-harness` (the plan stops at an unsupported harness kind). The run passes when the scenario ends as it should.
 - **Catching up.** After each merge, `content-merged` starts another run while the plan is behind its target, so a fresh schedule fills up without waiting for Sundays.
 - **Revisions.** `handforge report <id> "<message>"` opens an issue labeled `content-issue`. When someone with write access applies that label, a revision run revises that ready challenge on `content/<id>-fix-<n>`, under the same gates, review and scope rules. On merge the issue is closed with a comment that names the new content version. Labels from users without write access start nothing: the workflow checks the actor's permission.
 
