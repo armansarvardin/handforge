@@ -59,9 +59,8 @@ jobs:
         id: package
         shell: bash
         run: |
-          version="${GITHUB_REF_NAME#v}"
-          [[ "$GITHUB_REF" == refs/tags/v* ]] || version="0.0.0-dev"
-          name="handforge-${version}-${{ matrix.target }}"
+          # Version-free names keep releases/latest/download/<name> stable.
+          name="handforge-${{ matrix.target }}"
           mkdir -p "dist/$name"
           cp "target/${{ matrix.target }}/release/handforge" "dist/$name/"
           cp README.md llms.txt LICENSE-APACHE LICENSE-MIT "dist/$name/"
@@ -99,7 +98,7 @@ jobs:
             echo "::error::expected 4 binary archives, found $count"
             exit 1
           fi
-          gh release create "$GITHUB_REF_NAME" dist/* \
+          gh release create "$GITHUB_REF_NAME" dist/* --latest \
             --title "handforge ${GITHUB_REF_NAME}" \
             --notes "Prebuilt handforge binaries for x86_64/aarch64 Linux and macOS. Unpack the archive for your platform and put \`handforge\` on your PATH, or run \`cargo install --git https://github.com/${GH_REPO} handforge-cli\`. Content ships separately as \`content-v*\` releases, which \`handforge update\` installs."
       - name: Verify the assets
@@ -110,5 +109,6 @@ jobs:
           assets="$(gh release view "$GITHUB_REF_NAME" --json assets --jq '.assets[].name')"
           echo "$assets"
           for t in x86_64-unknown-linux-gnu aarch64-unknown-linux-gnu aarch64-apple-darwin x86_64-apple-darwin; do
-            echo "$assets" | grep -qx "handforge-${GITHUB_REF_NAME#v}-$t.tar.gz" || { echo "::error::missing $t"; exit 1; }
+            echo "$assets" | grep -qx "handforge-$t.tar.gz" || { echo "::error::missing $t"; exit 1; }
+            echo "$assets" | grep -qx "handforge-$t.tar.gz.sha256" || { echo "::error::missing $t checksum"; exit 1; }
           done

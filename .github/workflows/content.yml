@@ -8,6 +8,9 @@ name: content
 # `workflow_dispatch` is a dry run: it runs every step except publishing and
 # uploads the bundle as a workflow artifact instead.
 #
+# Content releases are never marked "latest", so
+# releases/latest/download/... keeps pointing at the CLI binaries.
+#
 # Logs and release notes carry no curriculum text: the oracle step prints
 # case ids only (no `--details`), and the release notes are generic.
 
@@ -129,6 +132,7 @@ jobs:
         run: |
           gh release create "$GITHUB_REF_NAME" \
             "dist/handforge-content-${VERSION}.tar.gz" dist/content-index.json \
+            --latest=false \
             --title "Content ${VERSION}" \
             --notes "Content release ${VERSION}. \`handforge update\` installs it, and \`handforge tick\` does so on its own when \`content.auto_update\` is on. Run \`handforge roadmap\` to see what it unlocks."
       - name: Verify with handforge update in a clean HOME

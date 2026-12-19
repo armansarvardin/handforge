@@ -44,7 +44,8 @@
 - [x] 5.3 Implement `handforge update` and `update --rollback`: GitHub Releases discovery for `content.repo`, picking the newest compatible schema, downloading to a temporary directory, checking checksums, atomic switch-over, and a change summary that shows only titles for locked challenges. Verify against a local HTTP fixture server that serves good, corrupt and too-new bundles. This covers the update, checksum, rollback and compatibility scenarios.
 - [x] 5.4 Implement the first content install during `init` and the offline failure message. Verify the offline-init scenario.
 - [x] 5.5 Implement the progress-safe update rules: statuses unchanged, passes never revoked, workspace documents refreshed only on request, and a status note that refreshed documents are available. Verify the checks-changed and documents-untouched scenarios.
-- [ ] 5.6 Add `.github/workflows/content.yml`. On `content-v*` tags it runs lint, oracle validation, PDF rendering, bundling and release publishing; a lint failure publishes nothing. Verify with a dry run on a branch with `workflow_dispatch`.
+- [x] 5.6 Add `.github/workflows/content.yml`. On `content-v*` tags it runs lint, oracle validation, PDF rendering, bundling and release publishing; a lint failure publishes nothing. Verify with a dry run on a branch with `workflow_dispatch`.
+  - Verified: a `workflow_dispatch` dry run on `main` linted, ran `author oracle --ready` (new), rendered, bundled and uploaded the bundle as an artifact without publishing. Tags must point at a commit on `main`; content releases are published with `--latest=false` so `releases/latest` keeps pointing at the CLI binaries. The oracle step checks out `handforge-reference` only when `REFERENCE_DEPLOY_KEY` exists (12.3).
 
 ## 6. Challenge reader
 
