@@ -1,7 +1,10 @@
 //! handforge content: loading tracks and challenges, the content linter,
-//! scaffolding, and (in other modules) rendering and bundles.
+//! scaffolding, the Markdown document model and the terminal, HTML and Typst
+//! renderers, and content bundles.
 
 pub mod lint;
 pub mod load;
+pub mod markdown;
 pub mod mdscan;
+pub mod render;
 pub mod scaffold;

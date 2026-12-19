@@ -1,0 +1,12 @@
+---
+source: crates/handforge-content/tests/render.rs
+expression: "out.replace(&base, \"[BASE]\")"
+---
+Milestone 1: Join the ring
+──────────────────────────
+
+Before the figure.
+
+Figure: Nodes on a hash ring → [BASE]/diagrams/ring.svg
+
+After the figure.

@@ -1,0 +1,91 @@
+---
+source: crates/handforge-content/tests/render.rs
+expression: out
+---
+<article class="hf-doc" id="doc-edge">
+<h1 id="edge-top">1. Edge #cases &amp; <markup></h1>
+<p>= not a heading, - not a list, + not an enum</p>
+<ol>
+<li>still a list item though</li>
+</ol>
+<ul>
+<li>dash item with <code>code</code></li>
+</ul>
+<ol start="3">
+<li>ordered from three</li>
+<li>next</li>
+</ol>
+<p>/ not a term: list</p>
+<p>// not a comment, /* not a block comment */</p>
+<p>Text right after a call: <strong>bold</strong>.next, <em>em</em>(paren), <code>code</code>;semicolon, <del>gone</del>[bracket].</p>
+<p>Smart &quot;quotes&quot; and &#39;apostrophes&#39;, ellipsis... en -- dash, em --- dash, -1 minus, a-&gt;b, a=&gt;b.</p>
+<p>Math-like $x^2$ and @label and <label> and #let x = 1 and \ and ` and <code>a`b</code>.</p>
+<p>Unicode: café, naïve, 日本語, emoji 🎉, arrows → ←.</p>
+<p>Footnote twice<sup class="hf-fnref"><a href="#fn-1" id="fnref-1" role="doc-noteref">1</a></sup> and again<sup class="hf-fnref"><a href="#fn-1" id="fnref-1-2" role="doc-noteref">1</a></sup>, and a long one<sup class="hf-fnref"><a href="#fn-2" id="fnref-2" role="doc-noteref">2</a></sup>.</p>
+<div class="hf-table">
+<table>
+<thead>
+<tr>
+<th>Pipe | in cell</th>
+<th style="text-align: center"><code>a|b</code></th>
+<th style="text-align: right"><strong>bold</strong> cell</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://example.com/a_b*c">link</a></td>
+<td style="text-align: center">#hash</td>
+<td style="text-align: right">1. dot</td>
+</tr>
+<tr>
+<td>short row</td>
+<td style="text-align: center"></td>
+<td style="text-align: right"></td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="hf-callout hf-callout-tip" role="note">
+<p class="hf-callout-title">Tip</p>
+<p>A callout with a list:</p>
+<ul>
+<li>one</li>
+<li>two</li>
+</ul>
+<pre class="hf-code" data-lang="sh"><code><span style="--l:#0086b3;--d:#61afef">echo </span><span style="--l:#183691;--d:#98c379">&quot;quoted </span><span style="--l:#183691;--d:#56b6c2">\&quot;</span><span style="--l:#183691;--d:#98c379">string</span><span style="--l:#183691;--d:#56b6c2">\&quot;</span><span style="--l:#183691;--d:#98c379"> and </span><span style="--l:#183691;--d:#56b6c2">\\</span><span style="--l:#183691;--d:#98c379"> backslash&quot;
+</span></code></pre>
+</div>
+<div class="hf-callout hf-callout-caution" role="note">
+<p class="hf-callout-title">Caution</p>
+<p>lower-case alert marker</p>
+</div>
+<h2 id="duplicate">Duplicate</h2>
+<h2 id="duplicate-1">Duplicate</h2>
+<h3 id="café-x²">Café x²</h3>
+<p>See <a href="#café-x²">the café</a>.</p>
+<p>Links: <a href="#nowhere">dangling</a>, <a href="#duplicate-1">dup</a>, <a href="#edge-top">top</a>, <a href="review.md#q1">other doc</a>,
+<a href="mailto:someone@example.com">mail</a>, <a href="https://example.com/auto">https://example.com/auto</a>.</p>
+<details>
+<summary>Raw HTML block</summary>
+<p>Inside details.</p>
+</details>
+<p>Inline <kbd>Ctrl</kbd>+<kbd>C</kbd> and a break<br>here.</p>
+<p>Hard break with two spaces<br>
+and a backslash<br>
+too.</p>
+<figure class="hf-figure">
+<span class="hf-missing">Missing image: <code>diagrams/missing.svg</code></span></figure>
+<p>An inline image <img src="data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz4KPHN2ZyBpZD0ibXktc3ZnIiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgODAiIHdpZHRoPSIyMDAiIGhlaWdodD0iODAiPgo8c3R5bGU+I215LXN2Z3tmb250LWZhbWlseTpzYW5zLXNlcmlmO2ZvbnQtc2l6ZToxMnB4O308L3N0eWxlPgo8ZGVmcz48bWFya2VyIGlkPSJteS1zdmdfYXJyb3ciIHZpZXdCb3g9IjAgMCAxMCAxMCIgcmVmWD0iOSIgcmVmWT0iNSIgbWFya2VyV2lkdGg9IjYiIG1hcmtlckhlaWdodD0iNiIgb3JpZW50PSJhdXRvIj48cGF0aCBkPSJNMCwwIEwxMCw1IEwwLDEwIHoiLz48L21hcmtlcj48L2RlZnM+Cjx0ZXh0IHg9IjEwIiB5PSI0NSI+cmVxdWVzdDwvdGV4dD4KPHBhdGggZD0iTTcwLDQwIEwxMzAsNDAiIHN0cm9rZT0iIzAwMCIgbWFya2VyLWVuZD0idXJsKCNteS1zdmdfYXJyb3cpIi8+Cjx0ZXh0IHg9IjE0MCIgeT0iNDUiPnJlcGx5PC90ZXh0Pgo8L3N2Zz4K" alt="tiny"> in text.</p>
+<section class="hf-footnotes" role="doc-endnotes">
+<hr>
+<ol>
+<li id="fn-1">
+<p>Referenced twice. <a href="#fnref-1" class="hf-backref" aria-label="Back to reference 1">↩</a></p>
+</li>
+<li id="fn-2">
+<p>First paragraph of a long footnote.</p>
+<p>Second paragraph, indented, with <code>code</code>. <a href="#fnref-2" class="hf-backref" aria-label="Back to reference 2">↩</a></p>
+</li>
+</ol>
+</section>
+</article>

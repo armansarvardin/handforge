@@ -1,0 +1,93 @@
+---
+source: crates/handforge-content/tests/render.rs
+expression: typst_body(&source)
+---
+
+// ---- Document ----
+
+#show: challenge.with(
+  title: "Edge #cases \"quoted\" \\ [x]",
+  topics: ("a/b",),
+)
+
+#hf-part("Edge cases")
+#metadata(none) <doc-edge>
+
+= 1. Edge \#cases &  <edge-edge-top>
+
+\= not a heading, \- not a list, \+ not an enum
+
+#enum(start: 1, tight: true,
+  [still a list item though],
+)
+
+#list(tight: true,
+  [dash item with #raw("code")],
+)
+
+#enum(start: 3, tight: true,
+  [ordered from three],
+  [next],
+)
+
+\/ not a term: list
+
+\/\/ not a comment, \/\* not a block comment \*\/
+
+Text right after a call: #strong[bold]\.next, #emph[em]\(paren), #raw("code")\;semicolon, #strike[gone]\[bracket\].
+
+Smart "quotes" and 'apostrophes', ellipsis... en \-\- dash, em \-\-\- dash, \-1 minus, a\-\>b, a\=\>b.
+
+Math\-like \$x^2\$ and \@label and  and \#let x \= 1 and \\ and \` and #raw("a`b")\.
+
+Unicode: café, naïve, 日本語, emoji 🎉, arrows → ←.
+
+Footnote twice#footnote[Referenced twice.]<edge-fn-1> and again#footnote(<edge-fn-1>), and a long one#footnote[First paragraph of a long footnote.#linebreak()
+Second paragraph, indented, with #raw("code")\.]<edge-fn-2>.
+
+#table(
+  columns: 3,
+  align: (left, center, right,),
+  table.header([Pipe | in cell], [#raw("a|b")], [#strong[bold] cell]),
+  [#link("https://example.com/a_b*c")[link]], [\#hash], [1\. dot],
+  [short row], [], [],
+)
+
+#hf-callout("tip")[
+A callout with a list:
+
+#list(tight: true,
+  [one],
+  [two],
+)
+
+#raw(block: true, lang: "sh", "echo \"quoted \\\"string\\\" and \\\\ backslash\"")
+]
+
+#hf-callout("caution")[
+lower\-case alert marker
+]
+
+== Duplicate <edge-duplicate>
+
+== Duplicate <edge-duplicate-1>
+
+=== Café x² <edge-caf_ue9_-x_ub2_>
+
+See #link(<edge-caf_ue9_-x_ub2_>)[the café]\.
+
+Links: dangling, #link(<edge-duplicate-1>)[dup], #link(<edge-edge-top>)[top], other doc, #link("mailto:someone@example.com")[mail], #link("https://example.com/auto")[https:\/\/example.com\/auto]\.
+
+// (raw HTML block omitted)
+
+Inside details.
+
+// (raw HTML block omitted)
+
+Inline Ctrl\+C and a break#linebreak()here.
+
+Hard break with two spaces#linebreak()and a backslash#linebreak()too.
+
+#hf-missing("diagrams/missing.svg")
+
+An inline image #box(image("diagrams/flow.svg", height: 1.2em, alt: "tiny")) in text.

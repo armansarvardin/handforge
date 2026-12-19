@@ -1,0 +1,84 @@
+---
+source: crates/handforge-content/tests/render.rs
+expression: visible_escapes(&out)
+---
+\e[1;35mToy key-value store\e[0m
+\e[1;35m═══════════════════\e[0m
+
+\e[34m│\e[0m \e[1;34mNote\e[0m
+\e[34m│\e[0m This is a renderer test fixture about a toy key-value store. It is not
+\e[34m│\e[0m a real challenge.
+
+\e[1;36mAt a glance\e[0m
+\e[1;36m───────────\e[0m
+
+\e[2m┌────────────┬───────┬─────────────────────────────────────────────────┐\e[0m
+\e[2m│\e[0m \e[1mField\e[0m      \e[2m│\e[0m \e[1mValue\e[0m \e[2m│\e[0m                      \e[1mNotes\e[0m                      \e[2m│\e[0m
+\e[2m├────────────┼───────┼─────────────────────────────────────────────────┤\e[0m
+\e[2m│\e[0m Difficulty \e[2m│\e[0m 2 / 5 \e[2m│\e[0m                      lorem                      \e[2m│\e[0m
+\e[2m│\e[0m Core hours \e[2m│\e[0m     6 \e[2m│\e[0m  ipsum dolor sit amet, consectetur adipiscing   \e[2m│\e[0m
+\e[2m│\e[0m            \e[2m│\e[0m       \e[2m│\e[0m                      elit                       \e[2m│\e[0m
+\e[2m└────────────┴───────┴─────────────────────────────────────────────────┘\e[0m
+
+Lorem ipsum dolor sit amet, \e[3mconsectetur\e[0m adipiscing elit, \e[1msed do\e[0m eiusmod
+tempor \e[33mincididunt\e[0m ut labore et dolore magna aliqua\e[36m[1]\e[0m. Ut enim ad minim
+veniam, quis nostrud exercitation \e[9mullamco\e[0m laboris. Read the \e[4;34mfirst\e[0m
+\e[4;34mmilestone\e[0m\e[2m (guide.md#milestone-1-parse-and-print)\e[0m, the \e[4;34mrequirements\e[0m and
+\e[4;34mthe upstream docs\e[0m\e[2m (https://example.com/docs)\e[0m.
+
+\e[1mFigure:\e[0m \e[3mStore architecture\e[0m → \e[36m/challenges/toy-kv/docs/diagrams/architecture.svg\e[0m
+
+\e[1;36mRequirements\e[0m
+\e[1;36m────────────\e[0m
+
+\e[32m[x]\e[0m Accept \e[33mSET\e[0m and \e[33mGET\e[0m commands
+[ ] Keep an append-only log
+    \e[2m◦\e[0m Lorem ipsum dolor sit amet
+    \e[2m◦\e[0m Consectetur adipiscing elit
+[ ] Answer within a deadline
+
+\e[2m1.\e[0m Read a line.
+\e[2m2.\e[0m Parse it.
+\e[2m3.\e[0m Answer it.
+
+\e[32m│\e[0m \e[1;32mTip\e[0m
+\e[32m│\e[0m Duis aute irure dolor in reprehenderit in voluptate velit esse cillum
+\e[32m│\e[0m dolore.
+
+\e[33m│\e[0m \e[1;33mWarning\e[0m
+\e[33m│\e[0m Excepteur sint occaecat cupidatat non proident.
+
+\e[2m│ \e[0mA plain quote: sunt in culpa qui officia deserunt mollit anim id est
+\e[2m│ \e[0mlaborum.
+
+\e[2m┌─ rust\e[0m
+\e[2m│\e[0m \e[32m///\e[0m\e[32m A toy store. Only the shape is given here.\e[0m
+\e[2m│\e[0m \e[35mpub\e[0m \e[35mstruct\e[0m \e[33mStore\e[0m {
+\e[2m│\e[0m     \e[32m//\e[0m\e[32m fields are up to you\e[0m
+\e[2m│\e[0m }
+\e[2m│\e[0m
+\e[2m│\e[0m \e[35mimpl\e[0m \e[33mStore\e[0m {
+\e[2m│\e[0m     \e[35mpub\e[0m \e[35mfn\e[0m \e[34mget\e[0m(\e[35m&\e[0m\e[36mself\e[0m, \e[36mkey\e[0m: \e[35m&\e[0m[\e[35mu8\e[0m]) -> Option<\e[35m&\e[0m[\e[35mu8\e[0m]> {
+\e[2m│\e[0m         todo!()
+\e[2m│\e[0m     }
+\e[2m│\e[0m }
+\e[2m└─\e[0m
+
+\e[1mFigure:\e[0m \e[3mRecord layout on disk\e[0m
+\e[2m┌─\e[0m
+\e[2m│\e[0m +----------+-----------+-------------+
+\e[2m│\e[0m | len: u32 | key bytes | value bytes |
+\e[2m│\e[0m +----------+-----------+-------------+
+\e[2m└─\e[0m
+
+Edge cases: a #hash, a $dollar, an @at, <angle>, [bracket], back\slash,
+a/b//c, ~tilde, = equals, + plus, - minus, 1. dot, *literal stars*,
+snake_case_name and \e[33minline #code\e[0m.
+
+\e[2m────────────────────────────────────────────────────────────────────────\e[0m
+
+Remote things stay remote: \e[2m[remote badge →\e[0m
+\e[2mhttps://example.com/badge.svg]\e[0m and .
+
+\e[2m────────────────────────\e[0m
+\e[36m[1]\e[0m Lorem ipsum footnote with a \e[4;34mlink\e[0m\e[2m (https://example.com/footnote)\e[0m.
