@@ -518,3 +518,5 @@ mod tests {
         assert_eq!(rules(&check(&i)), ["topic-removed"]);
     }
 }
+
+// content-gates scope test: this pull request must fail the scope gate.
