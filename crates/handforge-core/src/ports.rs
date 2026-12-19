@@ -57,5 +57,14 @@ pub trait IssueTracker {
 /// The git operations handforge needs.
 pub trait Vcs {
     fn init_repo(&self, dir: &std::path::Path) -> Result<(), PortError>;
+    /// Stages every change in the repository and commits it.
     fn commit_all(&self, dir: &std::path::Path, message: &str) -> Result<(), PortError>;
+    /// Stages and commits only `paths` (relative to `dir`), leaving any other
+    /// change in the working tree untouched.
+    fn commit_paths(
+        &self,
+        dir: &std::path::Path,
+        paths: &[&std::path::Path],
+        message: &str,
+    ) -> Result<(), PortError>;
 }

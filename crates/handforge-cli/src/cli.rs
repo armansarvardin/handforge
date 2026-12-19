@@ -8,15 +8,139 @@ use clap::{Args, Parser, Subcommand};
 #[derive(Debug, Parser)]
 #[command(name = "handforge", version, about, long_about = None, propagate_version = true)]
 pub struct Cli {
+    #[command(flatten)]
+    pub global: Global,
     #[command(subcommand)]
-    pub command: Command,
+    pub command: Option<Command>,
+}
+
+/// Flags accepted by every command.
+#[derive(Debug, Clone, Default, Args)]
+pub struct Global {
+    /// Use this workspace instead of discovering one.
+    #[arg(long, global = true, value_name = "DIR")]
+    pub workspace: Option<PathBuf>,
+    /// Read content from this directory instead of the configured source.
+    #[arg(long, global = true, value_name = "DIR", env = "HANDFORGE_CONTENT")]
+    pub content: Option<PathBuf>,
 }
 
 #[derive(Debug, Subcommand)]
 pub enum Command {
+    /// Create a workspace (or repair an existing one).
+    Init(InitArgs),
+    /// Show active challenges and the next release (the default command).
+    Status(StatusArgs),
+    /// Scaffold an unlocked challenge as its own git repository.
+    Start(StartArgs),
+    /// Unlock the next challenge early, or a bonus challenge.
+    Next(NextArgs),
+    /// Mark an active challenge as skipped.
+    Skip(SkipArgs),
+    /// Make a skipped challenge active again.
+    Unskip(UnskipArgs),
+    /// Pause weekly releases.
+    Pause(PauseArgs),
+    /// End a pause early.
+    Resume,
     /// Tools for curriculum authors.
     #[command(subcommand)]
     Author(AuthorCommand),
+}
+
+#[derive(Debug, Args)]
+pub struct InitArgs {
+    /// Where to create the workspace (default: ~/handforge).
+    pub path: Option<PathBuf>,
+    /// Accept every default without prompting.
+    #[arg(long, short = 'y')]
+    pub yes: bool,
+    /// Your display name.
+    #[arg(long)]
+    pub name: Option<String>,
+    /// Track id.
+    #[arg(long)]
+    pub track: Option<String>,
+    /// IANA time zone, such as `Asia/Almaty`.
+    #[arg(long)]
+    pub timezone: Option<String>,
+    /// Release weekday: mon, tue, wed, thu, fri, sat or sun.
+    #[arg(long)]
+    pub release_day: Option<String>,
+    /// Release time, HH:MM.
+    #[arg(long)]
+    pub release_time: Option<String>,
+    /// How many challenges may be active at once.
+    #[arg(long)]
+    pub max_active: Option<u32>,
+    /// Document viewer: terminal, html or pdf.
+    #[arg(long)]
+    pub viewer: Option<String>,
+    /// Default language: rust or typescript.
+    #[arg(long)]
+    pub language: Option<String>,
+    /// AI guard level: tutor, strict or off.
+    #[arg(long)]
+    pub guard: Option<String>,
+    /// Use a local content directory (stored as `content.source = "path"`).
+    #[arg(long, value_name = "DIR")]
+    pub content_path: Option<PathBuf>,
+}
+
+#[derive(Debug, Args)]
+pub struct StatusArgs {
+    /// Print machine-readable JSON.
+    #[arg(long)]
+    pub json: bool,
+}
+
+#[derive(Debug, Args)]
+pub struct StartArgs {
+    /// Challenge id (default: the oldest unlocked challenge not started yet).
+    pub id: Option<String>,
+    /// Language for the starter (default: `language` in handforge.toml).
+    #[arg(long)]
+    pub lang: Option<String>,
+    /// Replace only the handforge-managed files in `docs/` of a started challenge.
+    #[arg(long)]
+    pub refresh_docs: bool,
+}
+
+#[derive(Debug, Args)]
+pub struct NextArgs {
+    /// Unlock the next challenge now, using up the next release slot.
+    #[arg(long, conflicts_with = "bonus")]
+    pub early: bool,
+    /// Unlock a bonus challenge (one inserted before your position in the track).
+    #[arg(long, value_name = "ID")]
+    pub bonus: Option<String>,
+    /// Do not ask for confirmation.
+    #[arg(long, short = 'y')]
+    pub yes: bool,
+}
+
+#[derive(Debug, Args)]
+pub struct SkipArgs {
+    /// Challenge id (default: the only active challenge).
+    pub id: Option<String>,
+    /// Do not ask for confirmation.
+    #[arg(long, short = 'y')]
+    pub yes: bool,
+}
+
+#[derive(Debug, Args)]
+pub struct UnskipArgs {
+    pub id: String,
+}
+
+#[derive(Debug, Args)]
+pub struct PauseArgs {
+    /// Pause for this many weeks.
+    #[arg(long, conflicts_with = "until")]
+    pub weeks: Option<u32>,
+    /// Pause until this date (YYYY-MM-DD, local time zone).
+    #[arg(long, value_name = "DATE")]
+    pub until: Option<String>,
 }
 
 #[derive(Debug, Subcommand)]
