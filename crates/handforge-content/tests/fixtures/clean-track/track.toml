@@ -1,0 +1,8 @@
+schema = 1
+id = "fixture"
+title = "Fixture track"
+
+[[tier]]
+id = "one"
+title = "Tier one"
+challenges = ["toy-kv", "toy-two"]

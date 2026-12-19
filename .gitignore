@@ -6,3 +6,6 @@
 *.swp
 /dist/
 .claude/settings.local.json
+
+# Agent worktrees
+/.claude/worktrees/

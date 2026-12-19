@@ -1,0 +1,161 @@
+//! `handforge author …`: tools for curriculum authors.
+
+use std::path::{Path, PathBuf};
+use std::process::ExitCode;
+
+use anyhow::Result;
+use handforge_content::lint::{LintOptions, is_kebab_id, lint_loaded};
+use handforge_content::load::load_track;
+use handforge_content::scaffold::scaffold_challenge;
+use handforge_core::model::Status;
+
+use crate::cli::{AuthorCommand, LintArgs, NewArgs};
+use crate::exit::{refused, usage};
+
+pub fn run(cmd: AuthorCommand) -> Result<ExitCode> {
+    match cmd {
+        AuthorCommand::Lint(args) => lint(args),
+        AuthorCommand::New(args) => new(args),
+    }
+}
+
+/// The default track: the current directory if it is a track, else `curriculum/systems`.
+fn default_track() -> Result<PathBuf> {
+    if Path::new("track.toml").is_file() {
+        return Ok(PathBuf::from("."));
+    }
+    let systems = PathBuf::from("curriculum/systems");
+    if systems.join("track.toml").is_file() {
+        return Ok(systems);
+    }
+    Err(usage(
+        "no track found: pass a track directory (one containing track.toml), or run from a track or the repository root",
+    ))
+}
+
+/// What a lint path points at.
+struct Target {
+    root: PathBuf,
+    only: Option<String>,
+}
+
+fn resolve_lint_target(path: Option<PathBuf>) -> Result<Target> {
+    let Some(path) = path else {
+        return Ok(Target {
+            root: default_track()?,
+            only: None,
+        });
+    };
+    if !path.exists() {
+        return Err(usage(format!("{} does not exist", path.display())));
+    }
+    if path.join("track.toml").is_file() {
+        return Ok(Target {
+            root: path,
+            only: None,
+        });
+    }
+    if path.join("challenge.toml").is_file() {
+        // `<track>/challenges/<id>`: lint the track, report only this challenge.
+        let root = path.parent().and_then(Path::parent).map(Path::to_path_buf);
+        if let Some(root) = root.filter(|r| r.join("track.toml").is_file()) {
+            let text = std::fs::read_to_string(path.join("challenge.toml"))?;
+            let id = toml::from_str::<toml::Table>(&text)
+                .ok()
+                .and_then(|t| t.get("id").and_then(|v| v.as_str()).map(str::to_owned))
+                .or_else(|| path.file_name().map(|n| n.to_string_lossy().into_owned()));
+            return Ok(Target { root, only: id });
+        }
+    }
+    Err(usage(format!(
+        "{} is not a track (no track.toml) or a challenge directory inside one",
+        path.display()
+    )))
+}
+
+fn lint(args: LintArgs) -> Result<ExitCode> {
+    let target = resolve_lint_target(args.path)?;
+    let loaded = load_track(&target.root);
+    let opts = LintOptions {
+        as_ready: args.as_ready,
+        only: target.only.clone().map(|id| vec![id]),
+    };
+    let report = lint_loaded(&loaded, &opts);
+    let base = std::env::current_dir().unwrap_or_default();
+
+    let mut counts = [0usize; 3];
+    for ch in loaded
+        .challenges
+        .iter()
+        .filter(|c| report.checked.contains(&c.manifest.id))
+    {
+        let i = match ch.manifest.status {
+            Status::Ready => 0,
+            Status::Draft => 1,
+            Status::Planned => 2,
+        };
+        counts[i] += 1;
+    }
+    let n = report.checked.len();
+    let summary = format!(
+        "checked {n} challenge{} in {} ({} ready, {} draft, {} planned): {} error{}, {} warning{}",
+        if n == 1 { "" } else { "s" },
+        target.root.display(),
+        counts[0],
+        counts[1],
+        counts[2],
+        report.errors(),
+        if report.errors() == 1 { "" } else { "s" },
+        report.warnings(),
+        if report.warnings() == 1 { "" } else { "s" },
+    );
+
+    if args.json {
+        println!("{}", serde_json::to_string_pretty(&report.to_json(&base))?);
+        eprintln!("{summary}");
+    } else {
+        for f in &report.findings {
+            println!("{}", f.display(&base));
+        }
+        println!("{summary}");
+    }
+    Ok(if report.errors() > 0 {
+        ExitCode::from(crate::exit::FAILED)
+    } else {
+        ExitCode::SUCCESS
+    })
+}
+
+fn new(args: NewArgs) -> Result<ExitCode> {
+    if !is_kebab_id(&args.id) {
+        return Err(usage(format!(
+            "challenge id `{}` must be kebab-case, like `http-server`",
+            args.id
+        )));
+    }
+    let root = match args.track {
+        Some(t) if t.join("track.toml").is_file() => t,
+        Some(t) => {
+            return Err(usage(format!(
+                "{} is not a track (no track.toml)",
+                t.display()
+            )));
+        }
+        None => default_track()?,
+    };
+    let dir = root.join("challenges").join(&args.id);
+    if dir.exists() {
+        return Err(refused(format!(
+            "{} already exists; refusing to overwrite it",
+            dir.display()
+        )));
+    }
+    let dir = scaffold_challenge(&root, &args.id).map_err(refused)?;
+    println!("created draft challenge {}", dir.display());
+    println!(
+        "next: add `{}` to a tier in {}, then run `handforge author lint`",
+        args.id,
+        root.join("track.toml").display()
+    );
+    Ok(ExitCode::SUCCESS)
+}

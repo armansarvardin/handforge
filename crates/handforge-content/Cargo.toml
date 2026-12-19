@@ -12,3 +12,20 @@ rust-version.workspace = true
 workspace = true
 
 [dependencies]
+handforge-core = { version = "0.1.0", path = "../handforge-core" }
+oxc_allocator = "0.96.0"
+oxc_ast = "0.96.0"
+oxc_ast_visit = "0.96.0"
+oxc_parser = "0.96.0"
+oxc_span = "0.96.0"
+oxc_syntax = "0.96.0"
+proc-macro2 = { version = "1.0.107", features = ["span-locations"] }
+pulldown-cmark = { version = "0.13.6", default-features = false }
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
+syn = { version = "3.0.10", features = ["full", "visit", "extra-traits"] }
+thiserror = "2.0.21"
+toml = "1.2.3"
+
+[dev-dependencies]
+tempfile = "3.27.0"

@@ -33,6 +33,13 @@ jobs:
         run: cargo clippy --workspace --all-targets -- -D warnings
       - name: cargo test
         run: cargo test --workspace
+      - name: handforge author lint
+        run: |
+          if [ -f curriculum/systems/track.toml ]; then
+            cargo run -q -p handforge-cli -- author lint curriculum/systems
+          else
+            echo "::notice::curriculum/systems has no track.toml yet; skipping the content lint"
+          fi
 
   macos:
     name: ci (macos build)

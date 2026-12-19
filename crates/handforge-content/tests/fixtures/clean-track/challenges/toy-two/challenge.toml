@@ -1,0 +1,10 @@
+schema = 1
+id = "toy-two"
+title = "A planned follow-up"
+status = "planned"
+difficulty = 2
+kind = "systems"
+real_world_system = "Redis"
+skill_areas = ["system-design"]
+topics = ["networking/tcp"]
+summary = "Later."

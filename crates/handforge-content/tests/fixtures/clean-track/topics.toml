@@ -1,0 +1,11 @@
+schema = 1
+
+[[topic]]
+id = "storage/hash-table"
+name = "Hash tables"
+skill_area = "algorithms-and-data-structures"
+
+[[topic]]
+id = "networking/tcp"
+name = "TCP sockets"
+skill_area = "system-design"

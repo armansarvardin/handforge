@@ -1,0 +1,30 @@
+schema = 1
+id = "toy-kv"
+title = "Build a toy key-value store"
+status = "ready"
+difficulty = 1
+hours = { core = 6, stretch = 3 }
+kind = "systems"
+real_world_system = "memcached"
+skill_areas = ["algorithms-and-data-structures"]
+topics = ["storage/hash-table", "networking/tcp"]
+prerequisites = []
+harness = ["cli"]
+oracle = { kind = "reference" }
+
+[languages.rust]
+build = "cargo build --release --quiet"
+run = "target/release/{bin}"
+deps = { policy = "std-only", reason = "Build the table yourself." }
+
+[[milestones]]
+id = "m1"
+title = "Store and fetch"
+core = true
+checks = "checks/m1.toml"
+
+[[milestones]]
+id = "m2"
+title = "Go faster"
+core = false
+checks = "checks/m2.toml"
