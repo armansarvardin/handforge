@@ -1,0 +1,143 @@
+# Milestone 1: parse a stream of JSON values from stdin and print each one.
+
+[[case]]
+id = "pretty-prints-nested-values"
+explains = "With the filter `.`, every value is printed back with two-space indentation, one member or element per line, keys in input order."
+guide = "guide.md#milestone-1-parse-and-pretty-print-json"
+args = ["."]
+stdin_file = "m1/repo.json"
+expect.stdout.exact_file = "m1/repo.pretty"
+
+[[case]]
+id = "compact-output"
+explains = "`-c` prints each value on one line with no whitespace at all."
+guide = "guide.md#milestone-1-parse-and-pretty-print-json"
+args = ["-c", "."]
+stdin_file = "m1/repo.json"
+expect.stdout = '''
+{"name":"handforge","version":1,"tags":["json","cli"],"owner":{"login":"ada","admin":true,"teams":[]},"settings":{},"score":-12.5,"parent":null}
+'''
+
+[[case]]
+id = "empty-containers"
+explains = "Empty arrays and objects print as `[]` and `{}` on one line, even when pretty-printing."
+guide = "guide.md#milestone-1-parse-and-pretty-print-json"
+args = ["."]
+stdin = '{"a": [], "b": {}, "c": [{}]}'
+expect.stdout = '''
+{
+  "a": [],
+  "b": {},
+  "c": [
+    {}
+  ]
+}
+'''
+
+[[case]]
+id = "scalars-at-top-level"
+explains = "The input is a stream: any JSON value may stand at the top level, and each one is printed on its own line."
+guide = "guide.md#milestone-1-parse-and-pretty-print-json"
+args = ["."]
+stdin = "1 \"two\" true false null\n"
+expect.stdout = "1\n\"two\"\ntrue\nfalse\nnull\n"
+
+[[case]]
+id = "values-without-separators"
+explains = "Values need no whitespace between them when the boundary is unambiguous, as after a closing bracket or quote."
+guide = "guide.md#milestone-1-parse-and-pretty-print-json"
+args = ["-c", "."]
+stdin = '[1][2]{"a":null}"s"[]'
+expect.stdout = "[1]\n[2]\n{\"a\":null}\n\"s\"\n[]\n"
+
+[[case]]
+id = "empty-input-prints-nothing"
+explains = "An empty input is an empty stream: nothing is printed and the exit status is 0."
+guide = "guide.md#milestone-1-parse-and-pretty-print-json"
+args = ["."]
+stdin = ""
+expect.stdout = ""
+
+[[case]]
+id = "whitespace-only-input"
+explains = "Spaces, tabs, carriage returns and newlines between values are skipped; an input of only whitespace prints nothing."
+guide = "guide.md#milestone-1-parse-and-pretty-print-json"
+args = ["."]
+stdin = " \t\r\n\n "
+expect.stdout = ""
+
+[[case]]
+id = "escapes-are-decoded"
+explains = "String escapes are decoded on input; on output only `\\\"` and `\\\\` and control characters are escaped, so `\\/` and `\\u0041` come back as plain characters."
+guide = "guide.md#milestone-1-parse-and-pretty-print-json"
+args = ["-c", "."]
+stdin = '"a\"b\\c\/d\n\t\u0041\u00e9"'
+expect.stdout = '''
+"a\"b\\c/d\n\tAé"
+'''
+
+[[case]]
+id = "control-characters-are-escaped"
+explains = "Control characters print as their short escape where one exists (`\\b \\f \\n \\r \\t`) and otherwise as `\\u00xx` with lower-case hex, including U+007F."
+guide = "guide.md#milestone-1-parse-and-pretty-print-json"
+args = ["."]
+stdin = '"\u0001\u001F\u007f\b\f\r"'
+expect.stdout = '''
+"\u0001\u001f\u007f\b\f\r"
+'''
+
+[[case]]
+id = "surrogate-pairs-and-raw-utf8"
+explains = "A `\\uD83D\\uDE00` surrogate pair decodes to one character, and non-ASCII text is printed as raw UTF-8."
+guide = "guide.md#milestone-1-parse-and-pretty-print-json"
+args = ["-c", "."]
+stdin = '["\ud83d\ude00", "日本語 ✓", "\u00E9"]'
+expect.stdout = "[\"😀\",\"日本語 ✓\",\"é\"]\n"
+
+[[case]]
+id = "key-order-is-preserved"
+explains = "Object members print in the order they appeared in the input, not sorted."
+guide = "guide.md#milestone-1-parse-and-pretty-print-json"
+args = ["-c", "."]
+stdin = '{"z": 1, "a": 2, "m": 3}'
+expect.stdout = "{\"z\":1,\"a\":2,\"m\":3}\n"
+
+[[case]]
+id = "duplicate-keys-last-wins"
+explains = "When a key repeats, the last value wins and the key keeps the position of its first occurrence."
+guide = "guide.md#milestone-1-parse-and-pretty-print-json"
+args = ["-c", "."]
+stdin = '{"a": 1, "b": 2, "a": 3}'
+expect.stdout = "{\"a\":3,\"b\":2}\n"
+
+[[case]]
+id = "integers-print-plainly"
+explains = "Integers print as plain decimal integers."
+guide = "guide.md#milestone-1-parse-and-pretty-print-json"
+args = ["-c", "."]
+stdin = "[0, -1, 42, 1234567]"
+expect.stdout = "[0,-1,42,1234567]\n"
+
+[[case]]
+id = "numbers-keep-their-value"
+explains = "Fractions and exponents are parsed to the right value; this case compares numbers by value, so any correct spelling passes."
+guide = "guide.md#milestone-1-parse-and-pretty-print-json"
+args = ["-c", "."]
+stdin = "[1e2, 25E-2, 1.5, -7, 0, 3.0e0, -0.125]"
+expect.stdout.json = "[100, 0.25, 1.5, -7, 0, 3, -0.125]"
+
+[[case]]
+id = "no-filter-means-identity"
+explains = "Without a filter argument the program behaves as if it were given `.`."
+guide = "guide.md#milestone-1-parse-and-pretty-print-json"
+args = []
+stdin = '{"a": 1}'
+expect.stdout = "{\n  \"a\": 1\n}\n"
+
+[[case]]
+id = "unknown-option-is-a-usage-error"
+explains = "An option the program does not know is a usage error: a message on stderr and exit status 2."
+guide = "guide.md#milestone-1-parse-and-pretty-print-json"
+args = ["--frobnicate", "."]
+stdin = "1"
+expect = { exit = 2, stdout = "" }

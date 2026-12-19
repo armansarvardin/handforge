@@ -1,0 +1,57 @@
+# Milestone 6 (stretch): output options.
+
+[[case]]
+id = "raw-output"
+explains = "`-r` prints top-level strings without quotes or escapes; other values print as usual."
+guide = "guide.md#milestone-6-output-options"
+args = ["-r", ".[]"]
+stdin = '["a\tb", "c", 1]'
+expect.stdout = "a\tb\nc\n1\n"
+
+[[case]]
+id = "combined-short-flags"
+explains = "Short flags combine: `-rc` is `-r -c`."
+guide = "guide.md#milestone-6-output-options"
+args = ["-rc", '{"a": "x"}, "s"']
+stdin = "null"
+expect.stdout = "{\"a\":\"x\"}\ns\n"
+
+[[case]]
+id = "sort-keys"
+explains = "`-S` prints the keys of every object, at every depth, in sorted order."
+guide = "guide.md#milestone-6-output-options"
+args = ["-S", "-c", "."]
+stdin = '{"b": {"d": 1, "c": [2]}, "a": "x"}'
+expect.stdout = "{\"a\":\"x\",\"b\":{\"c\":[2],\"d\":1}}\n"
+
+[[case]]
+id = "tab-indentation"
+explains = "`--tab` indents with one tab per level."
+guide = "guide.md#milestone-6-output-options"
+args = ["--tab", "."]
+stdin = '{"a": [1], "b": {}}'
+expect.stdout = "{\n\t\"a\": [\n\t\t1\n\t],\n\t\"b\": {}\n}\n"
+
+[[case]]
+id = "indent-width"
+explains = "`--indent n` indents with n spaces per level."
+guide = "guide.md#milestone-6-output-options"
+args = ["--indent", "4", "."]
+stdin = '{"a": [1]}'
+expect.stdout = "{\n    \"a\": [\n        1\n    ]\n}\n"
+
+[[case]]
+id = "indent-zero-is-compact"
+explains = "`--indent 0` prints like `-c`."
+guide = "guide.md#milestone-6-output-options"
+args = ["--indent", "0", "."]
+stdin = '{"a": [1, 2]}'
+expect.stdout = "{\"a\":[1,2]}\n"
+
+[[case]]
+id = "null-input"
+explains = "`-n` runs the filter once with `null` as its input and doesn't read stdin at all."
+guide = "guide.md#milestone-6-output-options"
+args = ["-n", "1, ."]
+stdin = "this is not JSON"
+expect.stdout = "1\nnull\n"

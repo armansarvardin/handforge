@@ -1,0 +1,285 @@
+# Milestone 2: malformed input is reported with an exact line and column.
+#
+# Every error is one line on stderr:
+#   jq-lite: parse error: <description> at line <L>, column <C>
+# and the exit status is 2. The description is free text; the position is not.
+
+[[case]]
+id = "trailing-comma-in-object"
+explains = "A comma before `}` is an error at the `}`."
+guide = "guide.md#milestone-2-report-malformed-input-precisely"
+args = ["."]
+stdin = "{\"a\": 1,}\n"
+expect.exit = 2
+expect.stdout = ""
+expect.stderr.regex = '^jq-lite: parse error: [^\n]+ at line 1, column 9\n$'
+
+[[case]]
+id = "position-on-a-later-line"
+explains = "Lines count from 1 and each newline starts a new line; values that parsed before the error are printed first."
+guide = "guide.md#milestone-2-report-malformed-input-precisely"
+args = ["."]
+stdin = "[1, 2]\n{\"a\": 1,\n \"b\" 2}\n"
+expect.exit = 2
+expect.stdout = "[\n  1,\n  2\n]\n"
+expect.stderr.regex = '^jq-lite: parse error: [^\n]+ at line 3, column 6\n$'
+
+[[case]]
+id = "missing-comma-in-array"
+explains = "Two array elements without a comma between them are an error at the second element."
+guide = "guide.md#milestone-2-report-malformed-input-precisely"
+args = ["."]
+stdin = "[1 2]"
+expect.exit = 2
+expect.stdout = ""
+expect.stderr.regex = '^jq-lite: parse error: [^\n]+ at line 1, column 4\n$'
+
+[[case]]
+id = "object-key-must-be-a-string"
+explains = "An object key that is not a string is an error at the key."
+guide = "guide.md#milestone-2-report-malformed-input-precisely"
+args = ["."]
+stdin = "{1: 2}"
+expect.exit = 2
+expect.stdout = ""
+expect.stderr.regex = '^jq-lite: parse error: [^\n]+ at line 1, column 2\n$'
+
+[[case]]
+id = "empty-array-element"
+explains = "A comma where a value should be is an error at the comma."
+guide = "guide.md#milestone-2-report-malformed-input-precisely"
+args = ["."]
+stdin = "[,1]"
+expect.exit = 2
+expect.stdout = ""
+expect.stderr.regex = '^jq-lite: parse error: [^\n]+ at line 1, column 2\n$'
+
+[[case]]
+id = "end-of-input-after-a-newline"
+explains = "When the input ends inside a value, the position is just past the last character: after a final newline that is column 1 of the next line."
+guide = "guide.md#milestone-2-report-malformed-input-precisely"
+args = ["."]
+stdin = "{\"a\": [1, 2\n"
+expect.exit = 2
+expect.stdout = ""
+expect.stderr.regex = '^jq-lite: parse error: [^\n]+ at line 2, column 1\n$'
+
+[[case]]
+id = "end-of-input-inside-a-string"
+explains = "An unterminated string at the very end of the input is reported just past its last character."
+guide = "guide.md#milestone-2-report-malformed-input-precisely"
+args = ["."]
+stdin = "\"abc"
+expect.exit = 2
+expect.stdout = ""
+expect.stderr.regex = '^jq-lite: parse error: [^\n]+ at line 1, column 5\n$'
+
+[[case]]
+id = "raw-tab-inside-a-string"
+explains = "Control characters may not appear raw inside a string; the error is at the control character."
+guide = "guide.md#milestone-2-report-malformed-input-precisely"
+args = ["."]
+stdin = "\"tab\there\""
+expect.exit = 2
+expect.stdout = ""
+expect.stderr.regex = '^jq-lite: parse error: [^\n]+ at line 1, column 5\n$'
+
+[[case]]
+id = "raw-newline-inside-a-string"
+explains = "A raw newline inside a string is an error at the newline itself, which is still on the line it ends."
+guide = "guide.md#milestone-2-report-malformed-input-precisely"
+args = ["."]
+stdin = "\"abc\ndef\""
+expect.exit = 2
+expect.stdout = ""
+expect.stderr.regex = '^jq-lite: parse error: [^\n]+ at line 1, column 5\n$'
+
+[[case]]
+id = "invalid-escape"
+explains = "An unknown escape such as `\\x` is an error at the character after the backslash."
+guide = "guide.md#milestone-2-report-malformed-input-precisely"
+args = ["."]
+stdin = '"\x"'
+expect.exit = 2
+expect.stdout = ""
+expect.stderr.regex = '^jq-lite: parse error: [^\n]+ at line 1, column 3\n$'
+
+[[case]]
+id = "invalid-unicode-escape"
+explains = "A `\\u` escape needs four hex digits; the error is at the first character that is not one."
+guide = "guide.md#milestone-2-report-malformed-input-precisely"
+args = ["."]
+stdin = '"\u12G4"'
+expect.exit = 2
+expect.stdout = ""
+expect.stderr.regex = '^jq-lite: parse error: [^\n]+ at line 1, column 6\n$'
+
+[[case]]
+id = "lone-high-surrogate"
+explains = "A high surrogate escape not followed by a low surrogate escape is an error at the backslash of the high surrogate."
+guide = "guide.md#milestone-2-report-malformed-input-precisely"
+args = ["."]
+stdin = '["\ud800"]'
+expect.exit = 2
+expect.stdout = ""
+expect.stderr.regex = '^jq-lite: parse error: [^\n]+ at line 1, column 3\n$'
+
+[[case]]
+id = "high-surrogate-before-a-plain-escape"
+explains = "A high surrogate followed by a `\\u` escape that is not a low surrogate is still unpaired; the error is at the first escape."
+guide = "guide.md#milestone-2-report-malformed-input-precisely"
+args = ["."]
+stdin = '"\ud83d\u0041"'
+expect.exit = 2
+expect.stdout = ""
+expect.stderr.regex = '^jq-lite: parse error: [^\n]+ at line 1, column 2\n$'
+
+[[case]]
+id = "lone-low-surrogate"
+explains = "A low surrogate escape on its own is an error at its backslash."
+guide = "guide.md#milestone-2-report-malformed-input-precisely"
+args = ["."]
+stdin = '"\udc00"'
+expect.exit = 2
+expect.stdout = ""
+expect.stderr.regex = '^jq-lite: parse error: [^\n]+ at line 1, column 2\n$'
+
+[[case]]
+id = "columns-count-characters"
+explains = "Columns count characters (Unicode code points), not bytes: the two-byte `é` is one column."
+guide = "guide.md#milestone-2-report-malformed-input-precisely"
+args = ["."]
+stdin = "{\"café\": tru}"
+expect.exit = 2
+expect.stdout = ""
+expect.stderr.regex = '^jq-lite: parse error: [^\n]+ at line 1, column 13\n$'
+
+[[case]]
+id = "invalid-utf8-byte"
+explains = "A byte that cannot start a UTF-8 sequence is an error at that byte."
+guide = "guide.md#milestone-2-report-malformed-input-precisely"
+args = ["."]
+stdin_hex = "5b 22 61 ff 22 5d"
+expect.exit = 2
+expect.stdout = ""
+expect.stderr.regex = '^jq-lite: parse error: [^\n]+ at line 1, column 4\n$'
+
+[[case]]
+id = "truncated-utf8-sequence"
+explains = "A lead byte without its continuation bytes is an error at the lead byte."
+guide = "guide.md#milestone-2-report-malformed-input-precisely"
+args = ["."]
+stdin_hex = "22 c3 22"
+expect.exit = 2
+expect.stdout = ""
+expect.stderr.regex = '^jq-lite: parse error: [^\n]+ at line 1, column 2\n$'
+
+[[case]]
+id = "overlong-utf8-sequence"
+explains = "An overlong encoding (here `/` spelled in two bytes) is invalid UTF-8, reported at its first byte."
+guide = "guide.md#milestone-2-report-malformed-input-precisely"
+args = ["."]
+stdin_hex = "22 c0 af 22"
+expect.exit = 2
+expect.stdout = ""
+expect.stderr.regex = '^jq-lite: parse error: [^\n]+ at line 1, column 2\n$'
+
+[[case]]
+id = "encoded-surrogate-is-invalid-utf8"
+explains = "UTF-8 bytes that encode a surrogate code point (ED A0 80) are invalid, reported at their first byte."
+guide = "guide.md#milestone-2-report-malformed-input-precisely"
+args = ["."]
+stdin_hex = "22 ed a0 80 22"
+expect.exit = 2
+expect.stdout = ""
+expect.stderr.regex = '^jq-lite: parse error: [^\n]+ at line 1, column 2\n$'
+
+[[case]]
+id = "leading-zero"
+explains = "A number may not have a leading zero; the error is at the digit after the zero."
+guide = "guide.md#milestone-2-report-malformed-input-precisely"
+args = ["."]
+stdin = "[01]"
+expect.exit = 2
+expect.stdout = ""
+expect.stderr.regex = '^jq-lite: parse error: [^\n]+ at line 1, column 3\n$'
+
+[[case]]
+id = "fraction-needs-digits"
+explains = "A decimal point must be followed by a digit; the error is at the character after the point."
+guide = "guide.md#milestone-2-report-malformed-input-precisely"
+args = ["."]
+stdin = "[1.]"
+expect.exit = 2
+expect.stdout = ""
+expect.stderr.regex = '^jq-lite: parse error: [^\n]+ at line 1, column 4\n$'
+
+[[case]]
+id = "exponent-needs-digits"
+explains = "An exponent sign must be followed by a digit."
+guide = "guide.md#milestone-2-report-malformed-input-precisely"
+args = ["."]
+stdin = "[1e+]"
+expect.exit = 2
+expect.stdout = ""
+expect.stderr.regex = '^jq-lite: parse error: [^\n]+ at line 1, column 5\n$'
+
+[[case]]
+id = "lone-minus"
+explains = "A minus sign at the end of the input is reported just past it."
+guide = "guide.md#milestone-2-report-malformed-input-precisely"
+args = ["."]
+stdin = "-"
+expect.exit = 2
+expect.stdout = ""
+expect.stderr.regex = '^jq-lite: parse error: [^\n]+ at line 1, column 2\n$'
+
+[[case]]
+id = "truncated-literal"
+explains = "`tru` followed by `]` is an error at the `]`, the first character that cannot continue `true`."
+guide = "guide.md#milestone-2-report-malformed-input-precisely"
+args = ["."]
+stdin = "[tru]"
+expect.exit = 2
+expect.stdout = ""
+expect.stderr.regex = '^jq-lite: parse error: [^\n]+ at line 1, column 5\n$'
+
+[[case]]
+id = "literal-runs-into-a-letter"
+explains = "A literal must be followed by whitespace, punctuation or the end; `truefalse` is an error at the `f`."
+guide = "guide.md#milestone-2-report-malformed-input-precisely"
+args = ["."]
+stdin = "truefalse"
+expect.exit = 2
+expect.stdout = ""
+expect.stderr.regex = '^jq-lite: parse error: [^\n]+ at line 1, column 5\n$'
+
+[[case]]
+id = "nan-is-not-json"
+explains = "`nan` is not JSON; it stops matching `null` at the `a`."
+guide = "guide.md#milestone-2-report-malformed-input-precisely"
+args = ["."]
+stdin = "nan"
+expect.exit = 2
+expect.stdout = ""
+expect.stderr.regex = '^jq-lite: parse error: [^\n]+ at line 1, column 2\n$'
+
+[[case]]
+id = "values-before-the-error-are-printed"
+explains = "Each value is printed as soon as it is complete, so a stray `]` after `[1]` fails only after `[1]` was printed."
+guide = "guide.md#milestone-2-report-malformed-input-precisely"
+args = ["."]
+stdin = "[1]]"
+expect.exit = 2
+expect.stdout = "[\n  1\n]\n"
+expect.stderr.regex = '^jq-lite: parse error: [^\n]+ at line 1, column 4\n$'
+
+[[case]]
+id = "garbage-after-a-value"
+explains = "A character that cannot start a value is an error at that character."
+guide = "guide.md#milestone-2-report-malformed-input-precisely"
+args = ["-c", "."]
+stdin = "{} x"
+expect.exit = 2
+expect.stdout = "{}\n"
+expect.stderr.regex = '^jq-lite: parse error: [^\n]+ at line 1, column 4\n$'

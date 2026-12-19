@@ -1,11 +1,65 @@
 schema = 1
 id = "jq-lite"
 title = "Build your own jq: JSON parser, printer and query engine"
-status = "planned"
+status = "ready"
 difficulty = 1
+hours = { core = 8, stretch = 4 }
 kind = "systems"
 real_world_system = "jq, serde_json"
 skill_areas = ["algorithms-and-data-structures"]
 topics = ["parsing/lexing", "parsing/recursive-descent", "parsing/error-reporting", "text/utf-8"]
+prerequisites = []
 harness = ["cli"]
 summary = "A command-line JSON processor: read JSON from stdin, report malformed input with exact positions, pretty-print it, and evaluate a small path-and-filter query language over it. It is the gentlest week of the track and the place to settle your Rust testing habits."
+oracle = { kind = "external", command = "jq", requires = ["jq"], reference_for = [
+  "m2",
+  "m3/error-moves-on-to-the-next-input",
+  "m3/syntax-position-at-end",
+  "m3/syntax-position-unclosed-bracket",
+  "m3/syntax-position-unexpected-token",
+  "m3/syntax-position-juxtaposed",
+  "m3/syntax-position-bad-character",
+  "m3/syntax-position-unterminated-string",
+  "m3/syntax-position-counts-characters",
+] }
+
+[languages.rust]
+build = "cargo build --release --quiet"
+run = "target/release/{bin}"
+deps = { policy = "std-only", reason = "The week is about writing the lexer, the parser and the printer yourself; serde_json or a parser-combinator crate would do it for you." }
+
+[[milestones]]
+id = "m1"
+title = "Parse and pretty-print JSON"
+core = true
+checks = "checks/m1.toml"
+
+[[milestones]]
+id = "m2"
+title = "Report malformed input precisely"
+core = true
+checks = "checks/m2.toml"
+
+[[milestones]]
+id = "m3"
+title = "Paths and pipes"
+core = true
+checks = "checks/m3.toml"
+
+[[milestones]]
+id = "m4"
+title = "Compare and select"
+core = true
+checks = "checks/m4.toml"
+
+[[milestones]]
+id = "m5"
+title = "Build new values"
+core = false
+checks = "checks/m5.toml"
+
+[[milestones]]
+id = "m6"
+title = "Output options"
+core = false
+checks = "checks/m6.toml"

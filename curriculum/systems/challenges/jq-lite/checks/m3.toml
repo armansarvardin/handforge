@@ -1,0 +1,317 @@
+# Milestone 3: paths, iteration, pipes and commas, literals, and errors.
+#
+# Runtime errors print one line on stderr (checked here only for the message
+# text) and make the exit status 5. Syntax errors in the filter exit with 3.
+# The syntax-position-* cases check the exact error line:
+#   jq-lite: syntax error: <description> at line <L>, column <C>
+
+[[case]]
+id = "field"
+explains = "`.name` selects the value of that key."
+guide = "guide.md#milestone-3-paths-and-pipes"
+args = [".count"]
+stdin = '{"user": {"name": "Ada", "langs": ["rust", "ocaml", "c"]}, "first name": "Grace", "count": 3}'
+expect.stdout = "3\n"
+
+[[case]]
+id = "nested-field"
+explains = "Suffixes chain: `.user.name` indexes the result of `.user`."
+guide = "guide.md#milestone-3-paths-and-pipes"
+args = [".user.name"]
+stdin = '{"user": {"name": "Ada", "langs": ["rust", "ocaml", "c"]}, "first name": "Grace", "count": 3}'
+expect.stdout = "\"Ada\"\n"
+
+[[case]]
+id = "missing-field-is-null"
+explains = "A missing key gives `null`, and indexing `null` gives `null` again."
+guide = "guide.md#milestone-3-paths-and-pipes"
+args = [".missing, .missing.deeper"]
+stdin = '{"user": {"name": "Ada"}}'
+expect.stdout = "null\nnull\n"
+
+[[case]]
+id = "quoted-field"
+explains = "`.\"first name\"` selects a key that is not a plain identifier."
+guide = "guide.md#milestone-3-paths-and-pipes"
+args = ['."first name"']
+stdin = '{"user": {"name": "Ada"}, "first name": "Grace"}'
+expect.stdout = "\"Grace\"\n"
+
+[[case]]
+id = "bracket-string-index"
+explains = "`.[\"key\"]` is another spelling of the same lookup."
+guide = "guide.md#milestone-3-paths-and-pipes"
+args = ['.["first name"]']
+stdin = '{"user": {"name": "Ada"}, "first name": "Grace"}'
+expect.stdout = "\"Grace\"\n"
+
+[[case]]
+id = "array-index"
+explains = "`[n]` after a path selects the element at index n, counting from 0."
+guide = "guide.md#milestone-3-paths-and-pipes"
+args = [".user.langs[1]"]
+stdin = '{"user": {"name": "Ada", "langs": ["rust", "ocaml", "c"]}}'
+expect.stdout = "\"ocaml\"\n"
+
+[[case]]
+id = "negative-index"
+explains = "A negative index counts from the end: -1 is the last element."
+guide = "guide.md#milestone-3-paths-and-pipes"
+args = [".user.langs[-1]"]
+stdin = '{"user": {"name": "Ada", "langs": ["rust", "ocaml", "c"]}}'
+expect.stdout = "\"c\"\n"
+
+[[case]]
+id = "index-out-of-range-is-null"
+explains = "An index past either end gives `null`, not an error."
+guide = "guide.md#milestone-3-paths-and-pipes"
+args = [".[10], .[-10]"]
+stdin = '["rust", "ocaml", "c"]'
+expect.stdout = "null\nnull\n"
+
+[[case]]
+id = "several-indexes"
+explains = "The index is itself a filter; each of its outputs selects one element."
+guide = "guide.md#milestone-3-paths-and-pipes"
+args = [".[0, 2]"]
+stdin = '["rust", "ocaml", "c"]'
+expect.stdout = "\"rust\"\n\"c\"\n"
+
+[[case]]
+id = "iterate-an-array"
+explains = "`.[]` outputs every element of an array, one result each."
+guide = "guide.md#milestone-3-paths-and-pipes"
+args = [".user.langs[]"]
+stdin = '{"user": {"name": "Ada", "langs": ["rust", "ocaml", "c"]}}'
+expect.stdout = "\"rust\"\n\"ocaml\"\n\"c\"\n"
+
+[[case]]
+id = "iterate-object-values"
+explains = "`.[]` on an object outputs its values in input order."
+guide = "guide.md#milestone-3-paths-and-pipes"
+args = ["-c", ".[]"]
+stdin = '{"b": 1, "a": [2], "c": "x"}'
+expect.stdout = "1\n[2]\n\"x\"\n"
+
+[[case]]
+id = "iterate-then-index"
+explains = "A suffix after `.[]` applies to each output: `.[].name`."
+guide = "guide.md#milestone-3-paths-and-pipes"
+args = [".[].name"]
+stdin = '[{"name": "ada"}, {"name": "grace"}]'
+expect.stdout = "\"ada\"\n\"grace\"\n"
+
+[[case]]
+id = "pipe"
+explains = "`a | b` runs b on every output of a."
+guide = "guide.md#milestone-3-paths-and-pipes"
+args = [".user | .langs | .[0]"]
+stdin = '{"user": {"name": "Ada", "langs": ["rust", "ocaml", "c"]}}'
+expect.stdout = "\"rust\"\n"
+
+[[case]]
+id = "comma"
+explains = "`a, b` outputs everything a outputs, then everything b outputs."
+guide = "guide.md#milestone-3-paths-and-pipes"
+args = [".count, .user.name"]
+stdin = '{"user": {"name": "Ada"}, "count": 3}'
+expect.stdout = "3\n\"Ada\"\n"
+
+[[case]]
+id = "comma-binds-tighter-than-pipe"
+explains = "`.a, .b | .x` means `(.a, .b) | .x`: the pipe has the lowest precedence."
+guide = "guide.md#milestone-3-paths-and-pipes"
+args = [".a, .b | .x"]
+stdin = '{"a": {"x": 1}, "b": {"x": 2}}'
+expect.stdout = "1\n2\n"
+
+[[case]]
+id = "parentheses-group"
+explains = "Parentheses override precedence: `.a, (.b | .x)`."
+guide = "guide.md#milestone-3-paths-and-pipes"
+args = ["-c", ".a, (.b | .x)"]
+stdin = '{"a": {"x": 1}, "b": {"x": 2}}'
+expect.stdout = "{\"x\":1}\n2\n"
+
+[[case]]
+id = "literals"
+explains = "Numbers, strings, `true`, `false` and `null` are filters that output themselves, whatever the input."
+guide = "guide.md#milestone-3-paths-and-pipes"
+args = ['1, "s\u00e9", true, false, null, -2.5']
+stdin = '{"ignored": true}'
+expect.stdout = "1\n\"sé\"\ntrue\nfalse\nnull\n-2.5\n"
+
+[[case]]
+id = "null-input-indexes-to-null"
+explains = "Indexing `null` by key or by number gives `null`."
+guide = "guide.md#milestone-3-paths-and-pipes"
+args = [".a, .[0]"]
+stdin = "null"
+expect.stdout = "null\nnull\n"
+
+[[case]]
+id = "filter-runs-once-per-input"
+explains = "The filter runs on each input value in turn."
+guide = "guide.md#milestone-3-paths-and-pipes"
+args = [".a"]
+stdin = '{"a": 1} {"a": 2}'
+expect.stdout = "1\n2\n"
+
+[[case]]
+id = "cannot-index-a-number"
+explains = "Indexing a number by key is a runtime error: exit status 5 and a message naming both types."
+guide = "guide.md#milestone-3-paths-and-pipes"
+args = [".foo"]
+stdin = "5"
+expect.exit = 5
+expect.stdout = ""
+expect.stderr.regex = 'Cannot index number with'
+
+[[case]]
+id = "cannot-index-an-object-by-number"
+explains = "Indexing an object by number is a runtime error."
+guide = "guide.md#milestone-3-paths-and-pipes"
+args = [".[0]"]
+stdin = '{"a": 1}'
+expect.exit = 5
+expect.stdout = ""
+expect.stderr.regex = 'Cannot index object with number'
+
+[[case]]
+id = "cannot-index-an-array-by-string"
+explains = "Indexing an array by key is a runtime error."
+guide = "guide.md#milestone-3-paths-and-pipes"
+args = ['.["a"]']
+stdin = "[1]"
+expect.exit = 5
+expect.stdout = ""
+expect.stderr.regex = 'Cannot index array with'
+
+[[case]]
+id = "cannot-iterate-a-string"
+explains = "`.[]` on a string is a runtime error."
+guide = "guide.md#milestone-3-paths-and-pipes"
+args = [".[]"]
+stdin = '"abc"'
+expect.exit = 5
+expect.stdout = ""
+expect.stderr.regex = 'Cannot iterate over string'
+
+[[case]]
+id = "cannot-iterate-null"
+explains = "Unlike indexing, `.[]` on `null` is a runtime error."
+guide = "guide.md#milestone-3-paths-and-pipes"
+args = [".[]"]
+stdin = "null"
+expect.exit = 5
+expect.stdout = ""
+expect.stderr.regex = 'Cannot iterate over null'
+
+[[case]]
+id = "error-moves-on-to-the-next-input"
+explains = "A runtime error stops that input only: the next input is still processed, and the exit status is 5 at the end."
+guide = "guide.md#milestone-3-paths-and-pipes"
+args = [".a"]
+stdin = '1 {"a": 2}'
+expect.exit = 5
+expect.stdout = "2\n"
+expect.stderr.regex = 'Cannot index number with'
+
+[[case]]
+id = "error-in-the-last-input"
+explains = "Results of earlier inputs are printed before a later input fails, and the exit status is 5."
+guide = "guide.md#milestone-3-paths-and-pipes"
+args = [".a"]
+stdin = '{"a": 2} 1'
+expect.exit = 5
+expect.stdout = "2\n"
+expect.stderr.regex = 'Cannot index number with'
+
+[[case]]
+id = "syntax-error-exits-3"
+explains = "A filter that does not parse exits with status 3 before reading any input."
+guide = "guide.md#milestone-3-paths-and-pipes"
+args = [".a |"]
+stdin = "{}"
+expect.exit = 3
+expect.stdout = ""
+expect.stderr.regex = 'syntax error'
+
+[[case]]
+id = "unclosed-bracket-exits-3"
+explains = "An unclosed `[` is a syntax error."
+guide = "guide.md#milestone-3-paths-and-pipes"
+args = [".[1"]
+stdin = "[]"
+expect.exit = 3
+expect.stdout = ""
+
+[[case]]
+id = "syntax-position-at-end"
+explains = "A filter that ends too early is reported just past its last character."
+guide = "guide.md#milestone-3-paths-and-pipes"
+args = [".a |"]
+stdin = "{}"
+expect.exit = 3
+expect.stdout = ""
+expect.stderr.regex = '^jq-lite: syntax error: [^\n]+ at line 1, column 5\n$'
+
+[[case]]
+id = "syntax-position-unclosed-bracket"
+explains = "An unclosed `[` is reported at the end of the filter."
+guide = "guide.md#milestone-3-paths-and-pipes"
+args = [".[1"]
+stdin = "[]"
+expect.exit = 3
+expect.stdout = ""
+expect.stderr.regex = '^jq-lite: syntax error: [^\n]+ at line 1, column 4\n$'
+
+[[case]]
+id = "syntax-position-unexpected-token"
+explains = "An unexpected token is reported at its first character."
+guide = "guide.md#milestone-3-paths-and-pipes"
+args = [".a )"]
+stdin = "{}"
+expect.exit = 3
+expect.stdout = ""
+expect.stderr.regex = '^jq-lite: syntax error: [^\n]+ at line 1, column 4\n$'
+
+[[case]]
+id = "syntax-position-juxtaposed"
+explains = "Two terms with no operator between them are an error at the second term."
+guide = "guide.md#milestone-3-paths-and-pipes"
+args = [".foo bar"]
+stdin = "{}"
+expect.exit = 3
+expect.stdout = ""
+expect.stderr.regex = '^jq-lite: syntax error: [^\n]+ at line 1, column 6\n$'
+
+[[case]]
+id = "syntax-position-bad-character"
+explains = "A character that cannot start any token is reported at that character."
+guide = "guide.md#milestone-3-paths-and-pipes"
+args = [".a ^"]
+stdin = "{}"
+expect.exit = 3
+expect.stdout = ""
+expect.stderr.regex = '^jq-lite: syntax error: [^\n]+ at line 1, column 4\n$'
+
+[[case]]
+id = "syntax-position-unterminated-string"
+explains = "An unterminated string literal in the filter is reported just past the end of the filter."
+guide = "guide.md#milestone-3-paths-and-pipes"
+args = ['."abc']
+stdin = "{}"
+expect.exit = 3
+expect.stdout = ""
+expect.stderr.regex = '^jq-lite: syntax error: [^\n]+ at line 1, column 6\n$'
+
+[[case]]
+id = "syntax-position-counts-characters"
+explains = "Filter columns count characters too: `é` is one column."
+guide = "guide.md#milestone-3-paths-and-pipes"
+args = ['."é" |']
+stdin = "{}"
+expect.exit = 3
+expect.stdout = ""
+expect.stderr.regex = '^jq-lite: syntax error: [^\n]+ at line 1, column 7\n$'
