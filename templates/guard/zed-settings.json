@@ -1,0 +1,6 @@
+{
+  "disable_ai": true,
+  "edit_predictions": {
+    "provider": "none"
+  }
+}

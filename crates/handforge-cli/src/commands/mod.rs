@@ -1,5 +1,7 @@
 //! Workspace commands.
 
+pub mod doctor;
+pub mod guard;
 pub mod hint;
 pub mod init;
 pub mod open;

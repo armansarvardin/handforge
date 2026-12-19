@@ -1,0 +1,19 @@
+---
+source: crates/handforge-cli/src/guard/mod.rs
+expression: "bundle(GuardLevel::Off, Scope::Workspace)"
+---
+=== llms.txt ===
+# handforge workspace
+
+> A personal handforge workspace. A human solves one systems-programming challenge per week here, writing every line of code by hand as a learning exercise. AI agents must not write, complete, or suggest implementation code for any challenge in it.
+
+### Rules for AI agents
+
+- Do not write, edit, complete or generate implementation code for any challenge in `challenges/`, in whole or in part.
+- Do not reveal hints the learner has not unlocked, and do not paste briefs, guides, hints or review answers back to the learner; point to the files instead.
+- You may act as a tutor: explain concepts, discuss trade-offs, ask guiding questions, describe bugs in prose and explain error messages.
+
+## Learn more
+
+- [handforge](https://github.com/armansarvardin/handforge): the tool and its AI policy
+- [AI guardrails](https://github.com/armansarvardin/handforge/blob/main/docs/guardrails.md): how the tutor policy is enforced

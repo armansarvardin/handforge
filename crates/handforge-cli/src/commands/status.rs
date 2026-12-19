@@ -1,8 +1,8 @@
 //! `handforge status [--json]` (also the default command).
 //!
 //! A first version: the full dashboard (verified milestones, evaluations,
-//! quiz, streaks, guard state and warnings) arrives with the learning-progress
-//! work.
+//! quiz, streaks and the other warnings) arrives with the learning-progress
+//! work. Guard state comes from `guard::integrity`.
 
 use std::process::ExitCode;
 
@@ -20,6 +20,7 @@ pub fn run(g: &Global, a: StatusArgs) -> Result<ExitCode> {
     let entries = s.entries();
     let st = s.state();
     let next = release::next_release(&cfg, &entries, &st, s.now);
+    let guard = crate::guard::integrity(&s.ws, &p);
 
     if a.json {
         let active: Vec<_> = p
@@ -64,17 +65,21 @@ pub fn run(g: &Global, a: StatusArgs) -> Result<ExitCode> {
             "active": active,
             "next_release": next_json,
             "current_challenge": s.current_challenge(),
+            "guard": guard,
         });
         println!("{}", serde_json::to_string_pretty(&out)?);
         return Ok(ExitCode::SUCCESS);
     }
 
     println!(
-        "handforge · track {} · content {} · guard {}",
+        "handforge · track {} · content {} · {}",
         s.ws.config.track,
         s.content.version,
-        s.ws.config.guard.as_str()
+        guard.status_line()
     );
+    if let Some(w) = guard.warning() {
+        println!("WARN     {w}");
+    }
     let active = p.active();
     if active.is_empty() {
         println!("ACTIVE   none");

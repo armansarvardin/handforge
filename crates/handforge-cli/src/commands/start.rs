@@ -153,7 +153,7 @@ pub fn run(g: &Global, a: StartArgs) -> Result<ExitCode> {
             docs.strip_prefix(&dir).unwrap_or(&docs).to_path_buf(),
             PathBuf::from(MARKER_FILE),
         ];
-        for (rel, text) in guard::challenge_files(level, &id, &title) {
+        for (rel, text) in guard::challenge_files(level, guard::repo_name(&marker)) {
             if write_if_missing(&dir.join(&rel), &text)? {
                 paths.push(PathBuf::from(rel));
             }
@@ -380,7 +380,7 @@ fn scaffold(
         parts: arc.map(|_| vec![id.clone()]).unwrap_or_default(),
     };
     fs::write(dir.join(MARKER_FILE), marker.to_toml())?;
-    for (rel, text) in guard::challenge_files(level, id, title) {
+    for (rel, text) in guard::challenge_files(level, arc.map_or(id.as_str(), |a| a.id.as_str())) {
         write_if_missing(&dir.join(rel), &text)?;
     }
     Ok(())

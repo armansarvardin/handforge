@@ -57,8 +57,9 @@ handforge exists so that **a human writes every line of each solution**.
 - In Claude Code, deny rules and a `PreToolUse` hook (`handforge guard hook`) block writes to challenge code.
 - Editor settings turn off inline AI completion in VS Code, Zed and Neovim.
 - When you complete a challenge you state whether the code was written by hand, and stats count hand-written completions separately.
+- `guard = "tutor"` (default), `"strict"` or `"off"` in `handforge.toml` picks the level, and `handforge guard install` applies it. `handforge status` shows the guard state on every run, and `handforge guard status` and `handforge doctor` report missing or edited guard files.
 
-These guardrails are a commitment device, not security. See `docs/guardrails.md`.
+These guardrails are a commitment device, not security. See [`docs/guardrails.md`](docs/guardrails.md).
 
 ## Where the weekly challenges come from
 

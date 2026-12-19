@@ -26,10 +26,12 @@ jiff = { version = "1.1.1", features = ["serde", "tzdb-bundle-always"] }
 ulid = "3.0.0"
 serde = { version = "1.0.230", features = ["derive"] }
 ureq = "3.6.0"
+shell-words = "1.1.1"
 
 [dev-dependencies]
 assert_cmd = "2.2.2"
 flate2 = "1.1.11"
+insta = "1.49.0"
 predicates = "3.1.4"
 tar = "0.4.47"
 tempfile = "3.27.0"
