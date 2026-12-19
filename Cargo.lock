@@ -694,6 +694,7 @@ dependencies = [
  "handforge-core",
  "handforge-harness",
  "insta",
+ "jiff",
  "oxc_allocator",
  "oxc_ast",
  "oxc_ast_visit",
