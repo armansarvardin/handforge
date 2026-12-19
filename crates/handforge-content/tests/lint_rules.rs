@@ -286,6 +286,12 @@ fn cases() -> Vec<(&'static str, Severity, Mutation)> {
                 "harness = [\"cli\"]\nbench = \"bench.toml\"",
             )
         }),
+        ("checks/invalid", Error, |f| {
+            f.write(
+                "challenges/toy-kv/checks/m2.toml",
+                "[[case]]\nid = \"a\"\nargz = [\"typo\"]\n",
+            )
+        }),
         ("layout/missing-file", Error, |f| {
             f.remove("challenges/toy-kv/review.md")
         }),

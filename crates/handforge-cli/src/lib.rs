@@ -44,6 +44,8 @@ pub fn run() -> ExitCode {
         Some(Command::Resume) => commands::schedule::resume(&g),
         Some(Command::Update(a)) => commands::update::run(&g, a),
         Some(Command::Open(a)) => commands::open::run(&g, a),
+        Some(Command::Check(a)) => commands::check::run(&g, a),
+        Some(Command::Bench(a)) => commands::bench::run(&g, a),
         Some(Command::Hint(a)) => commands::hint::run(&g, a),
         Some(Command::Roadmap(a)) => commands::roadmap::run(&g, a),
         Some(Command::Author(cmd)) => author::run(cmd),

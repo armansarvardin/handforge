@@ -21,6 +21,14 @@ use crate::store::FileStore;
 use crate::workspace::{self, Workspace};
 use crate::{clock, marker};
 
+/// A started challenge's id, working tree and language.
+#[derive(Debug, Clone)]
+pub struct StartedChallenge {
+    pub id: String,
+    pub dir: PathBuf,
+    pub language: String,
+}
+
 pub struct Session {
     pub ws: Workspace,
     pub content: Content,
@@ -200,6 +208,66 @@ impl Session {
             )));
         }
         Err(self.locked(&id))
+    }
+
+    /// A started challenge, for commands that need its working tree (`check`,
+    /// `bench`, `submit`): the one named, the current directory's, or the
+    /// only started active challenge.
+    pub fn started_challenge(&self, explicit: Option<&str>) -> Result<StartedChallenge> {
+        let p = self.progress();
+        let id = match explicit
+            .map(str::to_owned)
+            .or_else(|| self.current_challenge())
+        {
+            Some(id) => id,
+            None => {
+                let started: Vec<&str> = p
+                    .active()
+                    .into_iter()
+                    .filter(|c| c.started.is_some())
+                    .map(|c| c.id.as_str())
+                    .collect();
+                match started.as_slice() {
+                    [only] => (*only).to_string(),
+                    [] => {
+                        return Err(refused(
+                            "no challenge is started yet; run `handforge start` first",
+                        ));
+                    }
+                    many => {
+                        return Err(usage(format!(
+                            "run this inside a challenge directory, or pass --challenge <id> (started: {})",
+                            many.join(", ")
+                        )));
+                    }
+                }
+            }
+        };
+        let Some(cp) = p.get(&id) else {
+            if self.content.get(&id).is_none() {
+                return Err(usage(format!(
+                    "unknown challenge `{id}`; `handforge roadmap` lists the track"
+                )));
+            }
+            return Err(self.locked(&id));
+        };
+        let Some(started) = &cp.started else {
+            return Err(refused(format!(
+                "`{id}` is not started yet; run `handforge start {id}`"
+            )));
+        };
+        let dir = self.ws.root.join(&started.dir);
+        if !dir.is_dir() {
+            return Err(refused(format!(
+                "the directory of `{id}` ({}) is missing",
+                started.dir
+            )));
+        }
+        Ok(StartedChallenge {
+            id,
+            dir,
+            language: started.language.clone(),
+        })
     }
 
     pub fn format_local(&self, t: Timestamp) -> String {

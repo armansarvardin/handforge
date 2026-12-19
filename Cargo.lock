@@ -628,6 +628,7 @@ dependencies = [
  "flate2",
  "handforge-content",
  "handforge-core",
+ "handforge-harness",
  "jiff",
  "predicates",
  "serde",
@@ -645,6 +646,7 @@ version = "0.1.0"
 dependencies = [
  "flate2",
  "handforge-core",
+ "handforge-harness",
  "insta",
  "oxc_allocator",
  "oxc_ast",

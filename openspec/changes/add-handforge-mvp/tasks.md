@@ -43,7 +43,7 @@
 - [x] 5.2 Implement content source resolution (release channel, `path`, the `--content` override) and the installed layout under `$XDG_DATA_HOME/handforge/content/<ver>/` with a `current` pointer. Verify the local-directory scenario with no network access.
 - [x] 5.3 Implement `handforge update` and `update --rollback`: GitHub Releases discovery for `content.repo`, picking the newest compatible schema, downloading to a temporary directory, checking checksums, atomic switch-over, and a change summary that shows only titles for locked challenges. Verify against a local HTTP fixture server that serves good, corrupt and too-new bundles. This covers the update, checksum, rollback and compatibility scenarios.
 - [x] 5.4 Implement the first content install during `init` and the offline failure message. Verify the offline-init scenario.
-- [ ] 5.5 Implement the progress-safe update rules: statuses unchanged, passes never revoked, workspace documents refreshed only on request, and a status note that refreshed documents are available. Verify the checks-changed and documents-untouched scenarios.
+- [x] 5.5 Implement the progress-safe update rules: statuses unchanged, passes never revoked, workspace documents refreshed only on request, and a status note that refreshed documents are available. Verify the checks-changed and documents-untouched scenarios.
 - [ ] 5.6 Add `.github/workflows/content.yml`. On `content-v*` tags it runs lint, oracle validation, PDF rendering, bundling and release publishing; a lint failure publishes nothing. Verify with a dry run on a branch with `workflow_dispatch`.
 
 ## 6. Challenge reader
@@ -66,8 +66,8 @@
 - [x] 7.6 Implement the probes needed by weeks 1–6 (for example `http.concurrent_get`, `http.load`, `memcached.text`, `tcp.concurrent`, `ratelimit.burst`). Verify each probe against the toy fixture servers.
 - [x] 7.7 Implement failure reports (what it verifies, input, a truncated diff, guide anchor) and `--json` output. Verify with snapshots for the wrong-status and JSON-output scenarios.
 - [x] 7.8 Implement the dependency policy check for Cargo (`cargo metadata`) and npm (`package.json`), always allowing path dependencies inside the workspace. Verify the forbidden-crate and earlier-challenge-reuse scenarios.
-- [ ] 7.9 Implement `handforge check` against the local working tree: milestone selection, regression runs for passed milestones, arc regression, recording local milestone passes only once, regression warnings, and the auto-commit hook. Expose the run as a library entry point that takes a source directory, so evaluation (group 8) reuses it. Verify with integration tests for every check, regression and arc scenario.
-- [ ] 7.10 Implement `handforge bench [--json]`: workloads, HDR percentiles, `bench.scale`, history, and the performance milestone gate. Verify the below-threshold and slower-machine scenarios against a toy server.
+- [x] 7.9 Implement `handforge check` against the local working tree: milestone selection, regression runs for passed milestones, arc regression, recording local milestone passes only once, regression warnings, and the auto-commit hook. Expose the run as a library entry point that takes a source directory, so evaluation (group 8) reuses it. Verify with integration tests for every check, regression and arc scenario.
+- [x] 7.10 Implement `handforge bench [--json]`: workloads, HDR percentiles, `bench.scale`, history, and the performance milestone gate. Verify the below-threshold and slower-machine scenarios against a toy server.
 
 ## 8. Submission repositories and evaluation
 

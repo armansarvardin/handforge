@@ -1,5 +1,7 @@
 //! Workspace commands.
 
+pub mod bench;
+pub mod check;
 pub mod hint;
 pub mod init;
 pub mod open;

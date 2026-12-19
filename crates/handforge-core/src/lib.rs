@@ -16,4 +16,5 @@ pub mod model;
 pub mod ports;
 pub mod progress;
 pub mod release;
+pub mod repo;
 pub mod time;

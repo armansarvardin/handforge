@@ -71,6 +71,10 @@ impl Env {
             .env("HANDFORGE_OPENER", self.opener())
             .env("EDITOR", self.opener())
             .env("HANDFORGE_CONTENT", &self.content)
+            // The dependency policy runs `cargo metadata`; keep rustup working
+            // with the isolated HOME.
+            .env("RUSTUP_HOME", real_tool_home("RUSTUP_HOME", ".rustup"))
+            .env("CARGO_HOME", real_tool_home("CARGO_HOME", ".cargo"))
             .env("HANDFORGE_NOW", now);
         c
     }
@@ -223,10 +227,48 @@ impl Env {
     }
 }
 
+/// `$VAR`, or `~/<default>` of the real home directory.
+fn real_tool_home(var: &str, default: &str) -> PathBuf {
+    std::env::var_os(var).map(PathBuf::from).unwrap_or_else(|| {
+        PathBuf::from(std::env::var_os("HOME").unwrap_or_default()).join(default)
+    })
+}
+
 fn write(root: &Path, rel: &str, text: &str) {
     let p = root.join(rel);
     fs::create_dir_all(p.parent().unwrap()).unwrap();
     fs::write(p, text).unwrap();
+}
+
+/// Milestone 1 of every fixture challenge: print the first argument.
+pub const CHECK_M1: &str = "[[case]]\nid = \"echo\"\nexplains = \"Prints its first argument.\"\nguide = \"guide.md#milestone-1-first\"\nargs = [\"hello\"]\nexpect.stdout = \"hello\\n\"\n";
+
+/// Milestone 2: `--upper <word>` prints the word in upper case.
+pub const CHECK_M2: &str = "[[case]]\nid = \"upper\"\nexplains = \"Upper-cases its argument with --upper.\"\nguide = \"guide.md#milestone-2-second\"\nargs = [\"--upper\", \"hi\"]\nexpect.stdout = \"HI\\n\"\n";
+
+/// Milestone 3 of `beta`: `serve <port>` answers HTTP.
+pub const CHECK_M3: &str = "[server]\nargs = [\"serve\", \"{port}\"]\nready_timeout_ms = 10000\n\n[[case]]\nid = \"serves\"\nexplains = \"GET / answers 200.\"\nsteps = [{ http = { path = \"/\", expect = { status = 200 } } }]\n";
+
+/// `beta`'s benchmark: one short HTTP load gating milestone `m3`, requiring
+/// `rps` requests per second.
+pub fn bench_toml(rps: f64) -> String {
+    format!(
+        "[server]\nargs = [\"serve\", \"{{port}}\"]\nready_timeout_ms = 10000\n\n[[workload]]\nid = \"root\"\nmilestone = \"m3\"\nexplains = \"Many GET / requests.\"\nprobe = \"http.load\"\nclients = 2\nduration_ms = 300\nkeep_alive = false\npath = \"/\"\nthreshold = {{ rps = {rps} }}\n"
+    )
+}
+
+/// A toy program for the fixture checks (a harness test double, not a
+/// challenge solution): `m1` only, or `m1` and `m2`, optionally serving HTTP
+/// with Python for `beta`'s `m3`.
+pub fn toy_program(m2: bool) -> String {
+    let mut s = String::from(
+        "#!/bin/sh\nif [ \"$1\" = serve ]; then exec python3 -m http.server \"$2\" --bind 127.0.0.1 >/dev/null 2>&1; fi\n",
+    );
+    if m2 {
+        s.push_str("if [ \"$1\" = --upper ]; then echo \"$2\" | tr a-z A-Z; exit 0; fi\n");
+    }
+    s.push_str("echo \"$1\"\n");
+    s
 }
 
 /// A small neutral content track named `systems`.
@@ -256,12 +298,17 @@ fn write_track(root: &Path) {
         }
         for l in *langs {
             m.push_str(&format!(
-                "\n[languages.{l}]\nbuild = \"true\"\nrun = \"true\"\ndeps = {{ policy = \"std-only\", reason = \"r\" }}\n"
+                "\n[languages.{l}]\nbuild = \"true\"\nrun = \"sh {{src}}/main.sh\"\ndeps = {{ policy = \"std-only\", reason = \"r\" }}\n"
             ));
         }
         if !langs.is_empty() {
             m.push_str("\n[[milestones]]\nid = \"m1\"\ntitle = \"First\"\ncore = true\nchecks = \"checks/m1.toml\"\n");
             m.push_str("\n[[milestones]]\nid = \"m2\"\ntitle = \"Second\"\ncore = true\nchecks = \"checks/m2.toml\"\n");
+            if *id == "beta" {
+                // A performance milestone gated by `bench.toml`.
+                m.push_str("\n[[milestones]]\nid = \"m3\"\ntitle = \"Fast\"\ncore = false\nperformance = true\nchecks = \"checks/m3.toml\"\n");
+                m = m.replace("topics = [", "bench = \"bench.toml\"\ntopics = [");
+            }
         }
         let dir = format!("challenges/{id}");
         write(root, &format!("{dir}/challenge.toml"), &m);
@@ -300,8 +347,12 @@ fn write_track(root: &Path) {
             &format!("{dir}/hints/m2-1.md"),
             &format!("Hint one of m2 for {id}.\n"),
         );
-        write(root, &format!("{dir}/checks/m1.toml"), "");
-        write(root, &format!("{dir}/checks/m2.toml"), "");
+        write(root, &format!("{dir}/checks/m1.toml"), CHECK_M1);
+        write(root, &format!("{dir}/checks/m2.toml"), CHECK_M2);
+        if *id == "beta" {
+            write(root, &format!("{dir}/checks/m3.toml"), CHECK_M3);
+            write(root, &format!("{dir}/bench.toml"), &bench_toml(1.0));
+        }
         write(root, &format!("{dir}/diagrams/arch.mmd"), "flowchart LR\n");
         write(
             root,

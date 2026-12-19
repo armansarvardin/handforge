@@ -278,18 +278,30 @@ pub(super) fn lint_manifest(
                     ms.id, ms.checks
                 ),
             );
+        } else {
+            if let Err(e) = handforge_harness::load_check_file(&ch.dir, &ms.checks) {
+                sink.push(
+                    "checks/invalid",
+                    st,
+                    &ch.dir.join(&ms.checks),
+                    e.line,
+                    e.message,
+                );
+            }
         }
     }
-    if let Some(b) = &m.bench
-        && !ch.dir.join(b).is_file()
-    {
-        sink.push(
-            "manifest/missing-bench-file",
-            st,
-            &path,
-            ch.line_of("bench"),
-            format!("bench file `{b}` does not exist"),
-        );
+    if let Some(b) = &m.bench {
+        if !ch.dir.join(b).is_file() {
+            sink.push(
+                "manifest/missing-bench-file",
+                st,
+                &path,
+                ch.line_of("bench"),
+                format!("bench file `{b}` does not exist"),
+            );
+        } else if let Err(e) = handforge_harness::load_bench_file(&ch.dir, b) {
+            sink.push("checks/invalid", st, &ch.dir.join(b), e.line, e.message);
+        }
     }
 }
 

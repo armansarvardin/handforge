@@ -47,6 +47,10 @@ pub enum Command {
     Update(UpdateArgs),
     /// Read a challenge's brief, guide or review.
     Open(OpenArgs),
+    /// Build your working tree and run the milestone checks.
+    Check(CheckArgs),
+    /// Run the challenge's benchmarks against your working tree.
+    Bench(BenchArgs),
     /// Reveal the next hint for a milestone, after you confirm.
     Hint(HintArgs),
     /// Show the whole track by tier, with projected release dates.
@@ -214,6 +218,35 @@ pub struct HintArgs {
     /// Do not ask for confirmation.
     #[arg(long, short = 'y')]
     pub yes: bool,
+}
+
+#[derive(Debug, Args)]
+pub struct CheckArgs {
+    /// Run only this milestone.
+    #[arg(long, value_name = "ID", conflicts_with = "all")]
+    pub milestone: Option<String>,
+    /// Run every milestone, including stretch ones.
+    #[arg(long)]
+    pub all: bool,
+    /// Challenge id (default: the current directory's challenge).
+    #[arg(long, value_name = "ID")]
+    pub challenge: Option<String>,
+    /// Print the results as JSON.
+    #[arg(long)]
+    pub json: bool,
+}
+
+#[derive(Debug, Args)]
+pub struct BenchArgs {
+    /// Run only this workload (repeatable).
+    #[arg(long, value_name = "ID")]
+    pub workload: Vec<String>,
+    /// Challenge id (default: the current directory's challenge).
+    #[arg(long, value_name = "ID")]
+    pub challenge: Option<String>,
+    /// Print the results as JSON.
+    #[arg(long)]
+    pub json: bool,
 }
 
 #[derive(Debug, Args)]

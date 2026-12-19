@@ -317,6 +317,12 @@ Anything else in a function body, a closure or a `macro_rules!` definition is re
 
 *Quality.* The manifest's `bench` file does not exist.
 
+### Checks
+
+#### `checks/invalid`
+
+*Quality.* A milestone's check file or the `bench` file does not parse as the check DSL. The finding gives the file, the line and the parser's message: an unknown field, a fixture that does not exist under `fixtures/`, or a check file without any `[[case]]` (which would let the milestone pass without checking anything). See `docs/check-dsl.md`.
+
 ### Layout
 
 #### `layout/missing-file`

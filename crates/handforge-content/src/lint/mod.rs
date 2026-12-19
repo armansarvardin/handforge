@@ -141,6 +141,7 @@ rules! {
     "manifest/duplicate-milestone" => Validity, "Two milestones share an id.";
     "manifest/missing-check-file" => Quality, "A milestone references a check file that does not exist.";
     "manifest/missing-bench-file" => Quality, "The manifest references a bench file that does not exist.";
+    "checks/invalid" => Quality, "A check or bench file does not parse as the check DSL (docs/check-dsl.md).";
     "layout/missing-file" => Quality, "A required file or directory of the challenge package is missing.";
     "brief/missing-section" => Quality, "brief.md lacks a required second-level section.";
     "brief/section-order" => Quality, "brief.md sections are not in the required order.";
