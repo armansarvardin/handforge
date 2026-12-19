@@ -13,6 +13,7 @@ pub mod config;
 pub mod events;
 pub mod leitner;
 pub mod model;
+pub mod notify;
 pub mod ports;
 pub mod progress;
 pub mod release;

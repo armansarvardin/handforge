@@ -1,0 +1,16 @@
+---
+source: crates/handforge-cli/src/systemd.rs
+expression: timer
+---
+[Unit]
+Description=Run handforge tick every hour
+Documentation=https://github.com/armansarvardin/handforge
+
+[Timer]
+OnCalendar=hourly
+Persistent=true
+OnStartupSec=2min
+Unit=handforge-tick.service
+
+[Install]
+WantedBy=timers.target

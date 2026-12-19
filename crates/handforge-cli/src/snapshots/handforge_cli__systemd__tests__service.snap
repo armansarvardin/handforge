@@ -1,0 +1,11 @@
+---
+source: crates/handforge-cli/src/systemd.rs
+expression: service
+---
+[Unit]
+Description=handforge: process weekly releases and notifications
+Documentation=https://github.com/armansarvardin/handforge
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/handforge tick --workspace "/home/alice/my handforge"

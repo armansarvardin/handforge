@@ -174,6 +174,10 @@ pub fn complete(
         docs::open_in_editor(&path)?;
     }
     s.advance()?;
+    // Closes the release issue (and opens one for a release this freed up).
+    for w in crate::issues::sync(s) {
+        eprintln!("warning: {w}");
+    }
     Ok(ExitCode::SUCCESS)
 }
 

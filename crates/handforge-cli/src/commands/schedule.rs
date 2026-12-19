@@ -153,6 +153,9 @@ pub fn skip(g: &Global, a: SkipArgs) -> Result<ExitCode> {
     // A held release may fire now that a slot is free.
     s.advance()?;
     println!("{}", describe_next(&s)?);
+    for w in crate::issues::sync(&mut s) {
+        eprintln!("warning: {w}");
+    }
     Ok(ExitCode::SUCCESS)
 }
 

@@ -156,6 +156,40 @@ fn prune(data: &Path) {
     }
 }
 
+/// The daily content check of `handforge tick` (`content.auto_update`): at
+/// most once every 24 hours, tracked in `.handforge/cache/update-check`. It
+/// installs with the same verification and atomic switch-over as `update`.
+/// Returns a line to log, or `None` when no check was due. Never fails.
+pub fn auto_update(g: &Global, now: jiff::Timestamp) -> Option<String> {
+    let cwd = std::env::current_dir().ok()?;
+    let root = workspace::discover(g.workspace.as_deref(), &cwd).ok()?;
+    let ws = workspace::load(&root).ok()?;
+    let cfg = &ws.config;
+    if !cfg.content.auto_update
+        || cfg.content.source == ContentSourceKind::Path
+        || g.content.is_some()
+    {
+        return None;
+    }
+    let stamp = root.join(".handforge/cache/update-check");
+    let last = fs::read_to_string(&stamp)
+        .ok()
+        .and_then(|t| t.trim().parse::<jiff::Timestamp>().ok());
+    if last.is_some_and(|t| now.duration_since(t) < handforge_core::time::DAY) {
+        return None;
+    }
+    let _ = fs::create_dir_all(stamp.parent().expect("has a parent"));
+    let _ = fs::write(&stamp, format!("{now}\n"));
+    Some(match install_latest(&cfg.content.repo) {
+        Ok(Outcome::Installed { from, to, .. }) => match from {
+            Some(f) => format!("installed content {to} (was {f})"),
+            None => format!("installed content {to}"),
+        },
+        Ok(Outcome::UpToDate { version, .. }) => format!("content {version} is up to date"),
+        Err(e) => format!("content update check failed, keeping the installed content: {e}"),
+    })
+}
+
 /// The workspace configuration and progress, if a workspace can be found.
 fn workspace_context(g: &Global) -> (Option<Config>, Progress) {
     let Ok(cwd) = std::env::current_dir() else {

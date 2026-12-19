@@ -321,20 +321,8 @@ fn create_cmd(g: &Global, a: RepoCreateArgs) -> Result<ExitCode> {
 
 const BY_HAND: &str = "Create a public repository by hand (for example at https://github.com/new), add it as the remote `origin`, then run `handforge repo link <url>`";
 
-/// The GitHub CLI program: `gh`, or `$HANDFORGE_GH` (tests use a fake).
-fn gh_program() -> String {
-    std::env::var("HANDFORGE_GH")
-        .ok()
-        .filter(|s| !s.trim().is_empty())
-        .unwrap_or_else(|| "gh".to_string())
-}
-
 fn gh(args: &[&str]) -> Option<std::process::Output> {
-    Command::new(gh_program())
-        .args(args)
-        .stdin(Stdio::null())
-        .output()
-        .ok()
+    crate::gh::run(args)
 }
 
 /// `gh repo create <owner>/<prefix><id> --public --source <dir> --remote origin`,
@@ -393,7 +381,7 @@ fn create(s: &mut Session, started: &StartedChallenge, yes: bool) -> Result<()> 
         return Ok(());
     }
     let dir: PathBuf = started.dir.clone();
-    let out = Command::new(gh_program())
+    let out = Command::new(crate::gh::program())
         .args(["repo", "create", &full, "--public", "--source"])
         .arg(&dir)
         .args(["--remote", "origin"])

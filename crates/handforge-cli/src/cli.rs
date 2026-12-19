@@ -70,6 +70,13 @@ pub enum Command {
     Quiz(QuizArgs),
     /// Print your full progress as versioned JSON (for backup or syncing).
     Export(ExportArgs),
+    /// Process due releases and send notifications (run hourly by the timer).
+    Tick,
+    /// Install, inspect or test release notifications.
+    #[command(subcommand)]
+    Notify(NotifyCommand),
+    /// Report a content problem as a spoiler-free GitHub issue.
+    Report(ReportArgs),
     /// Install and check the AI guard files, and run the Claude Code hook.
     #[command(subcommand)]
     Guard(GuardCommand),
@@ -78,6 +85,32 @@ pub enum Command {
     /// Tools for curriculum authors.
     #[command(subcommand)]
     Author(AuthorCommand),
+}
+
+#[derive(Debug, Subcommand)]
+pub enum NotifyCommand {
+    /// Install and enable the systemd user timer that runs `handforge tick` hourly.
+    Install,
+    /// Disable the timer and remove its unit files.
+    Uninstall,
+    /// Show whether the timer is installed, its next run and the last tick.
+    Status,
+    /// Send a sample notification through every enabled channel.
+    Test,
+}
+
+#[derive(Debug, Args)]
+pub struct ReportArgs {
+    /// `[ID] MESSAGE`: the challenge (default: the current or only active
+    /// one) and what is wrong.
+    #[arg(required = true, num_args = 1..=2, value_names = ["ID", "MESSAGE"])]
+    pub args: Vec<String>,
+    /// The milestone the problem is in.
+    #[arg(long, value_name = "ID")]
+    pub milestone: Option<String>,
+    /// File the issue without asking.
+    #[arg(long, short = 'y')]
+    pub yes: bool,
 }
 
 #[derive(Debug, Args)]

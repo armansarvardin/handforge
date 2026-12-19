@@ -11,15 +11,19 @@ pub mod commands;
 pub mod content;
 pub mod docs;
 pub mod exit;
+pub mod gh;
 pub mod git;
 pub mod guard;
 pub mod ids;
+pub mod issues;
 pub mod marker;
+pub mod notifier;
 pub mod prompt;
 pub mod releases;
 pub mod remote;
 pub mod session;
 pub mod store;
+pub mod systemd;
 pub mod workspace;
 
 use std::process::ExitCode;
@@ -56,6 +60,9 @@ pub fn run() -> ExitCode {
         Some(Command::Stats(a)) => commands::stats::run(&g, a),
         Some(Command::Quiz(a)) => commands::quiz::run(&g, a),
         Some(Command::Export(a)) => commands::export::run(&g, a),
+        Some(Command::Tick) => commands::tick::run(&g),
+        Some(Command::Notify(c)) => commands::notify::run(&g, c),
+        Some(Command::Report(a)) => commands::report::run(&g, a),
         Some(Command::Guard(cmd)) => commands::guard::run(&g, cmd),
         Some(Command::Doctor) => commands::doctor::run(&g),
         Some(Command::Author(cmd)) => author::run(cmd),
