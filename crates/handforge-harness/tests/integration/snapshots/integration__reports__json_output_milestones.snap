@@ -1,0 +1,48 @@
+---
+source: crates/handforge-harness/tests/integration/reports.rs
+expression: text
+---
+[
+  {
+    "challenge": "toy",
+    "milestone": "m1",
+    "title": "Milestone 1",
+    "core": true,
+    "role": "target",
+    "passed": false,
+    "cases_passed": 1,
+    "cases_total": 2,
+    "duration_ms": 0,
+    "cases": [
+      {
+        "id": "echoes",
+        "status": "pass",
+        "duration_ms": 0,
+        "explains": "Arguments are printed back."
+      },
+      {
+        "id": "pretty-json",
+        "status": "fail",
+        "duration_ms": 0,
+        "explains": "The output is the same JSON document.",
+        "guide": "guide.md#milestone-1-printing",
+        "input": {
+          "command": "<toys>/toy-cli wrong"
+        },
+        "failure": {
+          "kind": "mismatch",
+          "message": "stdout does not match (json)",
+          "mismatches": [
+            {
+              "subject": "stdout",
+              "matcher": "json",
+              "expected": "{\n  \"a\": 1\n}\n",
+              "actual": "this is not what you expected\n",
+              "note": "the output is not valid JSON: expected ident at line 1 column 2"
+            }
+          ]
+        }
+      }
+    ]
+  }
+]
