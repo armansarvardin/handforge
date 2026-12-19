@@ -49,12 +49,7 @@ jobs:
         env:
           HANDFORGE_REQUIRE_UNSHARE: "1"
       - name: handforge author lint
-        run: |
-          if [ -f curriculum/systems/track.toml ]; then
-            cargo run -q -p handforge-cli -- author lint curriculum/systems
-          else
-            echo "::notice::curriculum/systems has no track.toml yet; skipping the content lint"
-          fi
+        run: cargo run -q -p handforge-cli -- author lint curriculum/systems
 
   macos:
     name: ci (macos build)

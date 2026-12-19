@@ -1,0 +1,13 @@
+schema = 1
+id = "routing-astar"
+title = "Navigation 2: A*, bidirectional search and ALT landmarks"
+status = "planned"
+difficulty = 4
+kind = "systems"
+real_world_system = "GraphHopper"
+skill_areas = ["algorithms-and-data-structures", "performance"]
+topics = ["graphs/a-star", "graphs/bidirectional-search", "graphs/alt-landmarks"]
+prerequisites = ["routing-graph"]
+arc = { id = "routing", part = 2 }
+harness = ["cli"]
+summary = "Make route queries much faster with goal-directed and bidirectional search and precomputed landmarks, while proving the routes stay optimal."

@@ -1,0 +1,11 @@
+schema = 1
+id = "stream-analytics"
+title = "Real-time analytics with Bloom filters, Count-Min sketches and HyperLogLog"
+status = "planned"
+difficulty = 3
+kind = "systems"
+real_world_system = "Redis HyperLogLog, Twitter trends"
+skill_areas = ["algorithms-and-data-structures", "performance"]
+topics = ["probabilistic/bloom-filter", "probabilistic/count-min-sketch", "probabilistic/hyperloglog", "probabilistic/error-bounds", "streaming/top-k"]
+harness = ["cli"]
+summary = "A streaming analytics tool that answers membership, frequency, unique-count and top-K questions over an event stream far larger than memory, with accuracy you can state and verify."

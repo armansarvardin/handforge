@@ -1,0 +1,13 @@
+schema = 1
+id = "raft-replication"
+title = "Raft 2: log replication and persistence"
+status = "planned"
+difficulty = 5
+kind = "systems"
+real_world_system = "etcd, TiKV"
+skill_areas = ["system-design"]
+topics = ["consensus/log-replication", "consensus/safety", "durability/crash-recovery"]
+prerequisites = ["raft-election"]
+arc = { id = "raft", part = 2 }
+harness = ["sim"]
+summary = "Replicate a log across the cluster, commit entries safely, and survive crashes and restarts without losing committed data."

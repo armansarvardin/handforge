@@ -1,0 +1,13 @@
+schema = 1
+id = "orchestrator-scheduler"
+title = "Kubernetes 2: a scheduler and a node agent"
+status = "planned"
+difficulty = 5
+kind = "systems"
+real_world_system = "kube-scheduler, kubelet"
+skill_areas = ["algorithms-and-data-structures", "system-design"]
+topics = ["scheduling/filter-and-score", "scheduling/bin-packing", "orchestration/node-agent"]
+prerequisites = ["orchestrator-api", "container-images"]
+arc = { id = "orchestrator", part = 2 }
+harness = ["http", "cli"]
+summary = "Place workloads on nodes by filtering and scoring them, and run a node agent that starts them with your container runtime."

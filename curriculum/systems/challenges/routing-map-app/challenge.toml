@@ -1,0 +1,13 @@
+schema = 1
+id = "routing-map-app"
+title = "Navigation 4: a map UI with routes and isochrones"
+status = "planned"
+difficulty = 3
+kind = "fullstack"
+real_world_system = "Google Maps, Valhalla"
+skill_areas = ["system-design"]
+topics = ["frontend/maplibre", "geo/polyline-encoding", "geo/isochrones"]
+prerequisites = ["routing-contraction-hierarchies"]
+arc = { id = "routing", part = 4 }
+harness = ["http", "browser"]
+summary = "Put your routing engine behind an HTTP API and build a TypeScript map application on top of it that draws routes, turn-by-turn steps and reachability areas."

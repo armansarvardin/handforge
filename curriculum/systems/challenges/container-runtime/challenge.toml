@@ -1,0 +1,12 @@
+schema = 1
+id = "container-runtime"
+title = "Containers 1: namespaces, cgroups v2 and pivot_root"
+status = "planned"
+difficulty = 4
+kind = "systems"
+real_world_system = "runc, containerd"
+skill_areas = ["system-design"]
+topics = ["os/namespaces", "os/cgroups-v2", "os/pivot-root", "os/process-supervision"]
+arc = { id = "containers", part = 1 }
+harness = ["cli"]
+summary = "A minimal container runtime for Linux that starts a process in its own namespaces and root filesystem, limits its CPU and memory with cgroups, and supervises it to exit. Requires Linux."

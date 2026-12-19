@@ -1,0 +1,11 @@
+schema = 1
+id = "object-storage"
+title = "An S3-compatible object store with erasure coding"
+status = "planned"
+difficulty = 5
+kind = "systems"
+real_world_system = "Amazon S3, MinIO, Ceph"
+skill_areas = ["system-design", "algorithms-and-data-structures"]
+topics = ["coding/galois-fields", "coding/reed-solomon", "storage/multipart-upload", "security/hmac-signing"]
+harness = ["http"]
+summary = "An object store that speaks enough of the S3 API for real clients, spreads objects over disks with erasure coding, and keeps serving reads when disks fail."

@@ -1,0 +1,11 @@
+schema = 1
+id = "distributed-cache"
+title = "A distributed cache with consistent and rendezvous hashing"
+status = "planned"
+difficulty = 4
+kind = "systems"
+real_world_system = "Memcached at Meta, Amazon DynamoDB"
+skill_areas = ["system-design", "algorithms-and-data-structures"]
+topics = ["hashing/consistent-hashing", "hashing/rendezvous", "hashing/virtual-nodes", "caching/hot-keys", "replication/leader-follower", "distributed/client-side-routing"]
+harness = ["tcp"]
+summary = "A cache cluster where clients route keys to nodes, nodes join and leave with little reshuffling, hot keys are spread out, and replicas cover failures."

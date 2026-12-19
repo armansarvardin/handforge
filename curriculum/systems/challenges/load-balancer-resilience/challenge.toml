@@ -1,0 +1,13 @@
+schema = 1
+id = "load-balancer-resilience"
+title = "Load balancer 2: timeouts, retries, circuit breakers, hot reload and metrics"
+status = "planned"
+difficulty = 4
+kind = "systems"
+real_world_system = "Envoy"
+skill_areas = ["system-design"]
+topics = ["reliability/timeouts", "reliability/retry-budgets", "reliability/circuit-breakers", "hashing/consistent-hashing", "operations/hot-reload", "reliability/connection-draining", "observability/metrics"]
+prerequisites = ["load-balancer-core"]
+arc = { id = "load-balancer", part = 2 }
+harness = ["http"]
+summary = "Make the load balancer survive bad days: deadlines, bounded retries, circuit breakers, sticky routing, configuration reloads without dropped requests, and metrics that show what happened."

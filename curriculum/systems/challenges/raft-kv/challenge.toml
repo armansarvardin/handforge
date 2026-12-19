@@ -1,0 +1,13 @@
+schema = 1
+id = "raft-kv"
+title = "Raft 3: a linearizable key-value store with snapshots"
+status = "planned"
+difficulty = 5
+kind = "systems"
+real_world_system = "etcd"
+skill_areas = ["system-design", "performance"]
+topics = ["consensus/linearizability", "consensus/read-index", "durability/snapshots"]
+prerequisites = ["raft-replication"]
+arc = { id = "raft", part = 3 }
+harness = ["sim", "tcp"]
+summary = "A replicated key-value store on top of your Raft log, with linearizable reads and writes, client retries, and snapshots that keep the log bounded."

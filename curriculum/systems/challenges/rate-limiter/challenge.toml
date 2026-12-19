@@ -1,0 +1,11 @@
+schema = 1
+id = "rate-limiter"
+title = "Build a rate-limiting reverse proxy"
+status = "planned"
+difficulty = 2
+kind = "systems"
+real_world_system = "Envoy, Stripe, Cloudflare"
+skill_areas = ["system-design", "algorithms-and-data-structures"]
+topics = ["rate-limiting/token-bucket", "rate-limiting/sliding-window", "rate-limiting/gcra", "concurrency/sharded-locks", "networking/reverse-proxy"]
+harness = ["http"]
+summary = "A reverse proxy that sits in front of an HTTP service and enforces per-client limits with several algorithms, answering over-limit clients with the right status and headers while staying fast under contention."

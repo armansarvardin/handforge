@@ -1,0 +1,13 @@
+schema = 1
+id = "search-compression-topk"
+title = "Search 2: postings compression, phrase queries and WAND"
+status = "planned"
+difficulty = 4
+kind = "systems"
+real_world_system = "Elasticsearch"
+skill_areas = ["performance", "algorithms-and-data-structures"]
+topics = ["compression/varint-bitpacking", "search/positional-index", "search/wand-top-k"]
+prerequisites = ["search-index"]
+arc = { id = "search", part = 2 }
+harness = ["cli"]
+summary = "Shrink the index with compressed postings, support phrase queries with positions, and return the top results without scoring every match."

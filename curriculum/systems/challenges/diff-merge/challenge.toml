@@ -1,0 +1,11 @@
+schema = 1
+id = "diff-merge"
+title = "Build your own diff and three-way merge"
+status = "planned"
+difficulty = 3
+kind = "systems"
+real_world_system = "git diff, GitHub"
+skill_areas = ["algorithms-and-data-structures"]
+topics = ["algorithms/lcs", "algorithms/myers-diff", "algorithms/patience-diff", "algorithms/three-way-merge"]
+harness = ["cli"]
+summary = "A diff tool that produces minimal unified diffs and a merge tool that combines two edits of a common ancestor, marking conflicts the way git does."

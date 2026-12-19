@@ -1,0 +1,11 @@
+schema = 1
+id = "dns-resolver"
+title = "Build your own recursive DNS resolver"
+status = "planned"
+difficulty = 3
+kind = "systems"
+real_world_system = "Unbound, CoreDNS, 1.1.1.1"
+skill_areas = ["system-design", "algorithms-and-data-structures"]
+topics = ["networking/udp", "protocols/dns", "protocols/binary-encoding", "protocols/dns-name-compression", "caching/ttl-expiry"]
+harness = ["udp"]
+summary = "A recursive resolver that answers DNS queries over UDP by walking from the root servers down, decoding and encoding the binary wire format, and caching answers for their TTL."

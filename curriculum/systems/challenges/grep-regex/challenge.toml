@@ -1,0 +1,11 @@
+schema = 1
+id = "grep-regex"
+title = "Build your own grep with a Thompson-NFA regex engine"
+status = "planned"
+difficulty = 2
+kind = "systems"
+real_world_system = "ripgrep, RE2"
+skill_areas = ["algorithms-and-data-structures", "performance"]
+topics = ["text/regex-automata", "text/nfa-simulation", "security/redos", "io/buffered-io"]
+harness = ["cli"]
+summary = "A grep that compiles extended regular expressions to an automaton and matches in time linear in the input, so pathological patterns can't stall it. It searches files and directories with buffered I/O and the familiar flags."

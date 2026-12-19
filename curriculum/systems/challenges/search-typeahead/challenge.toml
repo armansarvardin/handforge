@@ -1,0 +1,13 @@
+schema = 1
+id = "search-typeahead"
+title = "Search 3: autocomplete and fuzzy search"
+status = "planned"
+difficulty = 4
+kind = "systems"
+real_world_system = "Algolia, Google Search"
+skill_areas = ["algorithms-and-data-structures", "performance"]
+topics = ["data-structures/trie", "data-structures/fst", "text/levenshtein-automata", "search/ranking"]
+prerequisites = ["search-compression-topk"]
+arc = { id = "search", part = 3 }
+harness = ["http"]
+summary = "Prefix suggestions and typo-tolerant search served over HTTP within a tight latency budget, ranked by popularity."

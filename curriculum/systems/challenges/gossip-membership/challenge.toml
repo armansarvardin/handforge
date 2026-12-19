@@ -1,0 +1,11 @@
+schema = 1
+id = "gossip-membership"
+title = "SWIM gossip membership and anti-entropy"
+status = "planned"
+difficulty = 4
+kind = "systems"
+real_world_system = "HashiCorp Serf, Apache Cassandra"
+skill_areas = ["system-design", "algorithms-and-data-structures"]
+topics = ["distributed/failure-detection", "distributed/gossip", "distributed/anti-entropy", "data-structures/merkle-tree"]
+harness = ["sim", "udp"]
+summary = "Cluster membership without a coordinator: detect failed nodes quickly with few false alarms, spread updates by gossip, and repair diverged data."

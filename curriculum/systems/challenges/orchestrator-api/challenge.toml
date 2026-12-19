@@ -1,0 +1,12 @@
+schema = 1
+id = "orchestrator-api"
+title = "Kubernetes 1: a declarative API server with watch"
+status = "planned"
+difficulty = 4
+kind = "systems"
+real_world_system = "Kubernetes, Nomad"
+skill_areas = ["system-design"]
+topics = ["orchestration/declarative-api", "concurrency/optimistic-concurrency", "orchestration/watch-streams"]
+arc = { id = "orchestrator", part = 1 }
+harness = ["http"]
+summary = "The API server of a container orchestrator: store desired state as versioned resources, reject conflicting updates, and stream changes to watchers."

@@ -1,0 +1,12 @@
+schema = 1
+id = "load-balancer-core"
+title = "Load balancer 1: an L7 proxy, balancing algorithms and health checks"
+status = "planned"
+difficulty = 3
+kind = "systems"
+real_world_system = "HAProxy, Envoy, AWS ALB"
+skill_areas = ["system-design", "algorithms-and-data-structures"]
+topics = ["load-balancing/algorithms", "load-balancing/power-of-two-choices", "networking/reverse-proxy", "networking/connection-pooling", "reliability/health-checks"]
+arc = { id = "load-balancer", part = 1 }
+harness = ["http"]
+summary = "An HTTP load balancer that spreads traffic over a pool of backends with several selection algorithms, reuses upstream connections, and takes unhealthy backends out of rotation."

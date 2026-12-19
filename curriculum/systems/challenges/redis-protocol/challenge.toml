@@ -1,0 +1,12 @@
+schema = 1
+id = "redis-protocol"
+title = "Redis 1: RESP, an event loop and core commands"
+status = "planned"
+difficulty = 3
+kind = "systems"
+real_world_system = "Redis, Valkey"
+skill_areas = ["system-design", "performance"]
+topics = ["protocols/resp", "concurrency/event-loop", "data-structures/hash-table", "caching/ttl-expiry", "networking/tcp"]
+arc = { id = "redis", part = 1 }
+harness = ["tcp"]
+summary = "The first part of a Redis-compatible server: the RESP protocol, a single-threaded event loop serving many clients, string and hash commands, and key expiry. Real Redis clients must work against it."

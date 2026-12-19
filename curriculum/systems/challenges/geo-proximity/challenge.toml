@@ -1,0 +1,11 @@
+schema = 1
+id = "geo-proximity"
+title = "A proximity service with geohashes, quadtrees and R-trees"
+status = "planned"
+difficulty = 4
+kind = "systems"
+real_world_system = "Uber H3, Redis GEO"
+skill_areas = ["algorithms-and-data-structures", "system-design"]
+topics = ["spatial/geohash", "spatial/quadtree", "spatial/r-tree", "spatial/k-nearest-neighbours", "geo/location-updates"]
+harness = ["http"]
+summary = "A service that answers 'what is near me' for millions of moving points, comparing spatial indexes under a stream of location updates."

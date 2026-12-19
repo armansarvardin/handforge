@@ -1,0 +1,11 @@
+schema = 1
+id = "memcached-lite"
+title = "Build your own memcached: LRU cache with TTL over TCP"
+status = "planned"
+difficulty = 2
+kind = "systems"
+real_world_system = "memcached, Caffeine"
+skill_areas = ["algorithms-and-data-structures", "system-design"]
+topics = ["caching/lru", "caching/ttl-expiry", "caching/memory-budget", "protocols/text-protocols", "concurrency/threads", "networking/tcp"]
+harness = ["tcp"]
+summary = "A networked cache server that speaks the memcached text protocol, evicts least-recently-used items in constant time, honours expiry times and stays within a memory budget while many clients connect at once."

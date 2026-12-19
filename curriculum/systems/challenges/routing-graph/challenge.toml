@@ -1,0 +1,12 @@
+schema = 1
+id = "routing-graph"
+title = "Navigation 1: an OpenStreetMap road graph and Dijkstra"
+status = "planned"
+difficulty = 3
+kind = "systems"
+real_world_system = "OSRM, Google Maps"
+skill_areas = ["algorithms-and-data-structures"]
+topics = ["geo/openstreetmap", "graphs/csr", "graphs/dijkstra", "data-structures/binary-heap", "spatial/k-d-tree"]
+arc = { id = "routing", part = 1 }
+harness = ["cli"]
+summary = "Turn OpenStreetMap data into a compact road graph, snap coordinates to the nearest road, and find fastest routes with Dijkstra's algorithm."

@@ -1,0 +1,12 @@
+schema = 1
+id = "capstone-platform"
+title = "Capstone: run your stack, chaos-test it and write the design doc"
+status = "planned"
+difficulty = 5
+kind = "systems"
+real_world_system = "Site reliability engineering practice"
+skill_areas = ["system-design"]
+topics = ["reliability/slos", "reliability/chaos-engineering", "operations/postmortems", "operations/design-docs"]
+prerequisites = ["orchestrator-console"]
+harness = ["cli", "http"]
+summary = "Run the systems you built together as one platform, set service-level objectives, break it on purpose, and write the design document and postmortem you would present in a design review."

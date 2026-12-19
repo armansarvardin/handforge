@@ -1,0 +1,12 @@
+schema = 1
+id = "log-broker-storage"
+title = "Kafka 1: a segmented append-only log and a binary protocol"
+status = "planned"
+difficulty = 3
+kind = "systems"
+real_world_system = "Apache Kafka, Redpanda"
+skill_areas = ["system-design", "performance"]
+topics = ["storage/append-only-log", "storage/sparse-index", "storage/retention", "performance/zero-copy", "protocols/binary-encoding"]
+arc = { id = "log-broker", part = 1 }
+harness = ["tcp"]
+summary = "The storage core of a message broker: an append-only log split into segments with offset indexes and retention, served to producers and consumers over a compact binary protocol."

@@ -1,0 +1,12 @@
+schema = 1
+id = "lsm-memtable-wal"
+title = "LSM 1: a skip-list memtable and a write-ahead log"
+status = "planned"
+difficulty = 4
+kind = "systems"
+real_world_system = "RocksDB, LevelDB"
+skill_areas = ["system-design", "algorithms-and-data-structures"]
+topics = ["data-structures/skip-list", "durability/write-ahead-log", "integrity/checksums", "durability/fsync-policies", "durability/crash-recovery"]
+arc = { id = "lsm", part = 1 }
+harness = ["cli"]
+summary = "The write path of a log-structured storage engine: an in-memory sorted table, a checksummed write-ahead log, and recovery that survives crashes at any point."

@@ -1,0 +1,13 @@
+schema = 1
+id = "btree-concurrency"
+title = "B+tree 2: deletes, cursors and latch crabbing"
+status = "planned"
+difficulty = 5
+kind = "systems"
+real_world_system = "PostgreSQL"
+skill_areas = ["algorithms-and-data-structures", "performance"]
+topics = ["data-structures/b-plus-tree", "storage/range-scans", "concurrency/latch-crabbing"]
+prerequisites = ["btree-pager"]
+arc = { id = "btree", part = 2 }
+harness = ["cli"]
+summary = "Finish the B+tree with deletes that merge and rebalance nodes, cursors for range scans, and safe concurrent access from many threads."

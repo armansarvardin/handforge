@@ -1,0 +1,13 @@
+schema = 1
+id = "lsm-compaction"
+title = "LSM 3: compaction and amplification"
+status = "planned"
+difficulty = 5
+kind = "systems"
+real_world_system = "Apache Cassandra, ScyllaDB"
+skill_areas = ["system-design", "performance"]
+topics = ["storage/compaction-strategies", "storage/write-amplification", "storage/tombstones", "caching/block-cache"]
+prerequisites = ["lsm-sstables"]
+arc = { id = "lsm", part = 3 }
+harness = ["cli"]
+summary = "Keep the engine fast as data grows: compaction strategies, deletes that eventually disappear, a block cache, and measurements of read, write and space amplification."

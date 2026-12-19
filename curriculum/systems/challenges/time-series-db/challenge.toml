@@ -1,0 +1,11 @@
+schema = 1
+id = "time-series-db"
+title = "A time-series database with Gorilla compression"
+status = "planned"
+difficulty = 4
+kind = "systems"
+real_world_system = "Prometheus, VictoriaMetrics"
+skill_areas = ["performance", "system-design"]
+topics = ["compression/delta-of-delta", "compression/xor-floats", "storage/downsampling", "observability/metrics"]
+harness = ["http"]
+summary = "A metrics store that ingests high-rate samples, compresses them to a couple of bytes each, and answers range and aggregation queries over HTTP."

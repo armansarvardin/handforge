@@ -1,0 +1,11 @@
+schema = 1
+id = "http-server"
+title = "Build your own HTTP/1.1 server from raw TCP"
+status = "planned"
+difficulty = 2
+kind = "systems"
+real_world_system = "nginx, hyper"
+skill_areas = ["system-design", "performance"]
+topics = ["protocols/http-1-1", "networking/tcp", "networking/keep-alive", "protocols/chunked-encoding", "concurrency/thread-pool", "reliability/graceful-shutdown"]
+harness = ["http"]
+summary = "A static-file and routing HTTP/1.1 server written directly on TCP sockets, with request parsing, keep-alive, chunked bodies, a bounded worker pool and a graceful shutdown that finishes in-flight requests."

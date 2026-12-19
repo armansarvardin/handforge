@@ -1,0 +1,13 @@
+schema = 1
+id = "sql-executor"
+title = "SQL 2: a Volcano executor, joins and external sort"
+status = "planned"
+difficulty = 4
+kind = "systems"
+real_world_system = "PostgreSQL"
+skill_areas = ["algorithms-and-data-structures", "performance"]
+topics = ["databases/volcano-iterators", "databases/hash-join", "databases/aggregation", "algorithms/external-sort"]
+prerequisites = ["sql-parser"]
+arc = { id = "sql", part = 2 }
+harness = ["cli"]
+summary = "Execute parsed queries with pull-based operators: scans, filters, joins, grouping, and sorting data larger than memory."

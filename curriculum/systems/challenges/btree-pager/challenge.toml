@@ -1,0 +1,12 @@
+schema = 1
+id = "btree-pager"
+title = "B+tree 1: pages, a buffer pool, inserts and splits"
+status = "planned"
+difficulty = 4
+kind = "systems"
+real_world_system = "SQLite, InnoDB"
+skill_areas = ["algorithms-and-data-structures", "system-design"]
+topics = ["storage/slotted-pages", "caching/buffer-pool", "caching/clock-eviction", "data-structures/b-plus-tree"]
+arc = { id = "btree", part = 1 }
+harness = ["cli"]
+summary = "A disk-based B+tree on fixed-size pages, with a buffer pool that caches pages in memory and nodes that split as keys arrive."

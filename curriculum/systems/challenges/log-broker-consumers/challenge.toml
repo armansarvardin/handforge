@@ -1,0 +1,13 @@
+schema = 1
+id = "log-broker-consumers"
+title = "Kafka 2: partitions, consumer groups and delivery semantics"
+status = "planned"
+difficulty = 4
+kind = "systems"
+real_world_system = "Apache Kafka"
+skill_areas = ["system-design"]
+topics = ["distributed/partitioning", "messaging/consumer-groups", "messaging/offset-tracking", "messaging/delivery-semantics"]
+prerequisites = ["log-broker-storage"]
+arc = { id = "log-broker", part = 2 }
+harness = ["tcp"]
+summary = "Topics split into partitions, consumer groups that share them and rebalance when members come and go, and committed offsets that give at-least-once delivery."

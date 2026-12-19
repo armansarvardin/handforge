@@ -1,0 +1,991 @@
+schema = 1
+
+[[topic]]
+id = "algorithms/external-sort"
+name = "External sorting"
+skill_area = "performance"
+
+[[topic]]
+id = "algorithms/k-way-merge"
+name = "K-way merge iterators"
+skill_area = "algorithms-and-data-structures"
+
+[[topic]]
+id = "algorithms/lcs"
+name = "Longest common subsequence"
+skill_area = "algorithms-and-data-structures"
+
+[[topic]]
+id = "algorithms/lttb-downsampling"
+name = "LTTB downsampling"
+skill_area = "algorithms-and-data-structures"
+
+[[topic]]
+id = "algorithms/myers-diff"
+name = "Myers O(ND) diff"
+skill_area = "algorithms-and-data-structures"
+
+[[topic]]
+id = "algorithms/patience-diff"
+name = "Patience diff"
+skill_area = "algorithms-and-data-structures"
+
+[[topic]]
+id = "algorithms/three-way-merge"
+name = "Three-way merge and conflicts"
+skill_area = "algorithms-and-data-structures"
+
+[[topic]]
+id = "caching/block-cache"
+name = "Block caches"
+skill_area = "performance"
+
+[[topic]]
+id = "caching/buffer-pool"
+name = "Buffer pools"
+skill_area = "performance"
+
+[[topic]]
+id = "caching/clock-eviction"
+name = "CLOCK eviction"
+skill_area = "algorithms-and-data-structures"
+
+[[topic]]
+id = "caching/hot-keys"
+name = "Hot keys"
+skill_area = "performance"
+
+[[topic]]
+id = "caching/lru"
+name = "LRU eviction"
+skill_area = "algorithms-and-data-structures"
+
+[[topic]]
+id = "caching/memory-budget"
+name = "Memory budgets"
+skill_area = "performance"
+
+[[topic]]
+id = "caching/ttl-expiry"
+name = "TTL expiry"
+skill_area = "system-design"
+
+[[topic]]
+id = "coding/galois-fields"
+name = "Galois field GF(256) arithmetic"
+skill_area = "algorithms-and-data-structures"
+
+[[topic]]
+id = "coding/reed-solomon"
+name = "Reed–Solomon erasure coding"
+skill_area = "algorithms-and-data-structures"
+
+[[topic]]
+id = "collaboration/offline-merge"
+name = "Offline editing and merge"
+skill_area = "system-design"
+
+[[topic]]
+id = "collaboration/presence"
+name = "Presence"
+skill_area = "system-design"
+
+[[topic]]
+id = "compression/bit-io"
+name = "Bit-level I/O"
+skill_area = "algorithms-and-data-structures"
+
+[[topic]]
+id = "compression/delta-of-delta"
+name = "Delta-of-delta timestamp encoding"
+skill_area = "performance"
+
+[[topic]]
+id = "compression/huffman"
+name = "Huffman coding"
+skill_area = "algorithms-and-data-structures"
+
+[[topic]]
+id = "compression/lz77"
+name = "LZ77 and hash chains"
+skill_area = "algorithms-and-data-structures"
+
+[[topic]]
+id = "compression/varint-bitpacking"
+name = "Varint and bit-packing"
+skill_area = "performance"
+
+[[topic]]
+id = "compression/xor-floats"
+name = "XOR float compression"
+skill_area = "performance"
+
+[[topic]]
+id = "compression/zlib"
+name = "zlib streams"
+skill_area = "algorithms-and-data-structures"
+
+[[topic]]
+id = "concurrency/event-loop"
+name = "Event loops (epoll, mio)"
+skill_area = "performance"
+
+[[topic]]
+id = "concurrency/latch-crabbing"
+name = "Latch crabbing"
+skill_area = "performance"
+
+[[topic]]
+id = "concurrency/optimistic-concurrency"
+name = "Optimistic concurrency control"
+skill_area = "system-design"
+
+[[topic]]
+id = "concurrency/sharded-locks"
+name = "Lock sharding"
+skill_area = "performance"
+
+[[topic]]
+id = "concurrency/thread-pool"
+name = "Thread pools"
+skill_area = "performance"
+
+[[topic]]
+id = "concurrency/threads"
+name = "Threads and shared state"
+skill_area = "performance"
+
+[[topic]]
+id = "consensus/leader-election"
+name = "Leader election"
+skill_area = "system-design"
+
+[[topic]]
+id = "consensus/linearizability"
+name = "Linearizability"
+skill_area = "system-design"
+
+[[topic]]
+id = "consensus/log-replication"
+name = "Log replication"
+skill_area = "system-design"
+
+[[topic]]
+id = "consensus/raft"
+name = "Raft consensus"
+skill_area = "system-design"
+
+[[topic]]
+id = "consensus/read-index"
+name = "ReadIndex reads"
+skill_area = "performance"
+
+[[topic]]
+id = "consensus/safety"
+name = "Consensus safety properties"
+skill_area = "system-design"
+
+[[topic]]
+id = "containers/oci-images"
+name = "OCI images and manifests"
+skill_area = "system-design"
+
+[[topic]]
+id = "containers/registry-api"
+name = "The OCI distribution API"
+skill_area = "system-design"
+
+[[topic]]
+id = "data-structures/b-plus-tree"
+name = "B+trees"
+skill_area = "algorithms-and-data-structures"
+
+[[topic]]
+id = "data-structures/binary-heap"
+name = "Binary heaps and priority queues"
+skill_area = "algorithms-and-data-structures"
+
+[[topic]]
+id = "data-structures/fst"
+name = "Finite-state transducers"
+skill_area = "algorithms-and-data-structures"
+
+[[topic]]
+id = "data-structures/hash-table"
+name = "Hash tables"
+skill_area = "algorithms-and-data-structures"
+
+[[topic]]
+id = "data-structures/merkle-dag"
+name = "Merkle DAGs"
+skill_area = "algorithms-and-data-structures"
+
+[[topic]]
+id = "data-structures/merkle-tree"
+name = "Merkle trees"
+skill_area = "algorithms-and-data-structures"
+
+[[topic]]
+id = "data-structures/ring-buffer"
+name = "Ring buffers"
+skill_area = "algorithms-and-data-structures"
+
+[[topic]]
+id = "data-structures/skip-list"
+name = "Skip lists"
+skill_area = "algorithms-and-data-structures"
+
+[[topic]]
+id = "data-structures/trie"
+name = "Tries"
+skill_area = "algorithms-and-data-structures"
+
+[[topic]]
+id = "databases/aggregation"
+name = "Grouping and aggregation"
+skill_area = "algorithms-and-data-structures"
+
+[[topic]]
+id = "databases/catalog"
+name = "System catalogs"
+skill_area = "system-design"
+
+[[topic]]
+id = "databases/cost-based-optimization"
+name = "Cost-based optimization"
+skill_area = "performance"
+
+[[topic]]
+id = "databases/hash-join"
+name = "Hash joins"
+skill_area = "algorithms-and-data-structures"
+
+[[topic]]
+id = "databases/histograms"
+name = "Histograms and cardinality estimation"
+skill_area = "algorithms-and-data-structures"
+
+[[topic]]
+id = "databases/join-ordering"
+name = "Join ordering by dynamic programming"
+skill_area = "algorithms-and-data-structures"
+
+[[topic]]
+id = "databases/mvcc"
+name = "Multi-version concurrency control"
+skill_area = "system-design"
+
+[[topic]]
+id = "databases/predicate-pushdown"
+name = "Predicate pushdown"
+skill_area = "performance"
+
+[[topic]]
+id = "databases/snapshot-isolation"
+name = "Snapshot isolation"
+skill_area = "system-design"
+
+[[topic]]
+id = "databases/vacuum"
+name = "Garbage collection of old versions"
+skill_area = "system-design"
+
+[[topic]]
+id = "databases/volcano-iterators"
+name = "Volcano iterator execution"
+skill_area = "system-design"
+
+[[topic]]
+id = "databases/write-skew"
+name = "Write skew and isolation anomalies"
+skill_area = "system-design"
+
+[[topic]]
+id = "distributed/anti-entropy"
+name = "Anti-entropy repair"
+skill_area = "system-design"
+
+[[topic]]
+id = "distributed/causality"
+name = "Causality and happens-before"
+skill_area = "system-design"
+
+[[topic]]
+id = "distributed/client-side-routing"
+name = "Client-side routing"
+skill_area = "system-design"
+
+[[topic]]
+id = "distributed/crdts"
+name = "Conflict-free replicated data types"
+skill_area = "system-design"
+
+[[topic]]
+id = "distributed/failure-detection"
+name = "Failure detection"
+skill_area = "system-design"
+
+[[topic]]
+id = "distributed/gossip"
+name = "Gossip protocols"
+skill_area = "system-design"
+
+[[topic]]
+id = "distributed/partitioning"
+name = "Partitioning"
+skill_area = "system-design"
+
+[[topic]]
+id = "distributed/sequence-crdts"
+name = "Sequence CRDTs (RGA)"
+skill_area = "algorithms-and-data-structures"
+
+[[topic]]
+id = "distributed/vector-clocks"
+name = "Vector clocks"
+skill_area = "algorithms-and-data-structures"
+
+[[topic]]
+id = "durability/crash-recovery"
+name = "Crash recovery"
+skill_area = "system-design"
+
+[[topic]]
+id = "durability/fsync-policies"
+name = "fsync policies"
+skill_area = "system-design"
+
+[[topic]]
+id = "durability/snapshots"
+name = "Snapshots"
+skill_area = "system-design"
+
+[[topic]]
+id = "durability/write-ahead-log"
+name = "Write-ahead logging"
+skill_area = "system-design"
+
+[[topic]]
+id = "frontend/canvas-rendering"
+name = "Canvas rendering"
+skill_area = "performance"
+
+[[topic]]
+id = "frontend/maplibre"
+name = "Vector maps with MapLibre"
+skill_area = "system-design"
+
+[[topic]]
+id = "frontend/server-sent-events"
+name = "Server-sent events"
+skill_area = "system-design"
+
+[[topic]]
+id = "frontend/watch-driven-ui"
+name = "Watch-driven user interfaces"
+skill_area = "system-design"
+
+[[topic]]
+id = "frontend/websocket"
+name = "WebSockets"
+skill_area = "system-design"
+
+[[topic]]
+id = "geo/isochrones"
+name = "Isochrones"
+skill_area = "algorithms-and-data-structures"
+
+[[topic]]
+id = "geo/location-updates"
+name = "High-rate location updates"
+skill_area = "performance"
+
+[[topic]]
+id = "geo/openstreetmap"
+name = "OpenStreetMap data"
+skill_area = "system-design"
+
+[[topic]]
+id = "geo/polyline-encoding"
+name = "Polyline encoding"
+skill_area = "algorithms-and-data-structures"
+
+[[topic]]
+id = "graphs/a-star"
+name = "A* search"
+skill_area = "algorithms-and-data-structures"
+
+[[topic]]
+id = "graphs/alt-landmarks"
+name = "ALT landmarks"
+skill_area = "algorithms-and-data-structures"
+
+[[topic]]
+id = "graphs/bidirectional-search"
+name = "Bidirectional search"
+skill_area = "algorithms-and-data-structures"
+
+[[topic]]
+id = "graphs/contraction-hierarchies"
+name = "Contraction hierarchies"
+skill_area = "algorithms-and-data-structures"
+
+[[topic]]
+id = "graphs/csr"
+name = "Compressed sparse row graphs"
+skill_area = "algorithms-and-data-structures"
+
+[[topic]]
+id = "graphs/dijkstra"
+name = "Dijkstra's algorithm"
+skill_area = "algorithms-and-data-structures"
+
+[[topic]]
+id = "graphs/witness-search"
+name = "Witness search"
+skill_area = "algorithms-and-data-structures"
+
+[[topic]]
+id = "hashing/consistent-hashing"
+name = "Consistent hashing"
+skill_area = "algorithms-and-data-structures"
+
+[[topic]]
+id = "hashing/rendezvous"
+name = "Rendezvous hashing"
+skill_area = "algorithms-and-data-structures"
+
+[[topic]]
+id = "hashing/sha-1"
+name = "SHA-1 hashing"
+skill_area = "algorithms-and-data-structures"
+
+[[topic]]
+id = "hashing/virtual-nodes"
+name = "Virtual nodes"
+skill_area = "algorithms-and-data-structures"
+
+[[topic]]
+id = "integrity/checksums"
+name = "Checksums for corruption detection"
+skill_area = "algorithms-and-data-structures"
+
+[[topic]]
+id = "integrity/crc32"
+name = "CRC32 checksums"
+skill_area = "algorithms-and-data-structures"
+
+[[topic]]
+id = "io/buffered-io"
+name = "Buffered I/O"
+skill_area = "performance"
+
+[[topic]]
+id = "load-balancing/algorithms"
+name = "Load-balancing algorithms"
+skill_area = "algorithms-and-data-structures"
+
+[[topic]]
+id = "load-balancing/power-of-two-choices"
+name = "Power of two choices"
+skill_area = "algorithms-and-data-structures"
+
+[[topic]]
+id = "messaging/consumer-groups"
+name = "Consumer groups and rebalancing"
+skill_area = "system-design"
+
+[[topic]]
+id = "messaging/dead-letter-queues"
+name = "Dead-letter queues"
+skill_area = "system-design"
+
+[[topic]]
+id = "messaging/delivery-semantics"
+name = "Delivery semantics"
+skill_area = "system-design"
+
+[[topic]]
+id = "messaging/offset-tracking"
+name = "Consumer offsets"
+skill_area = "system-design"
+
+[[topic]]
+id = "messaging/pub-sub"
+name = "Publish/subscribe fan-out"
+skill_area = "system-design"
+
+[[topic]]
+id = "messaging/visibility-timeouts"
+name = "Visibility timeouts"
+skill_area = "system-design"
+
+[[topic]]
+id = "networking/connection-pooling"
+name = "Connection pooling"
+skill_area = "performance"
+
+[[topic]]
+id = "networking/keep-alive"
+name = "Persistent connections"
+skill_area = "performance"
+
+[[topic]]
+id = "networking/reverse-proxy"
+name = "Reverse proxies"
+skill_area = "system-design"
+
+[[topic]]
+id = "networking/tcp"
+name = "TCP sockets"
+skill_area = "system-design"
+
+[[topic]]
+id = "networking/udp"
+name = "UDP sockets"
+skill_area = "system-design"
+
+[[topic]]
+id = "networking/veth-bridge"
+name = "veth pairs and bridges"
+skill_area = "system-design"
+
+[[topic]]
+id = "observability/metrics"
+name = "Metrics and monitoring"
+skill_area = "system-design"
+
+[[topic]]
+id = "operations/design-docs"
+name = "Design documents"
+skill_area = "system-design"
+
+[[topic]]
+id = "operations/hot-reload"
+name = "Configuration hot reload"
+skill_area = "system-design"
+
+[[topic]]
+id = "operations/postmortems"
+name = "Postmortems"
+skill_area = "system-design"
+
+[[topic]]
+id = "orchestration/declarative-api"
+name = "Declarative APIs"
+skill_area = "system-design"
+
+[[topic]]
+id = "orchestration/node-agent"
+name = "Node agents"
+skill_area = "system-design"
+
+[[topic]]
+id = "orchestration/owner-references"
+name = "Owner references and garbage collection"
+skill_area = "system-design"
+
+[[topic]]
+id = "orchestration/reconciliation"
+name = "Reconciliation loops"
+skill_area = "system-design"
+
+[[topic]]
+id = "orchestration/rolling-updates"
+name = "Rolling updates"
+skill_area = "system-design"
+
+[[topic]]
+id = "orchestration/service-discovery"
+name = "Service discovery"
+skill_area = "system-design"
+
+[[topic]]
+id = "orchestration/watch-streams"
+name = "Watch streams and resource versions"
+skill_area = "system-design"
+
+[[topic]]
+id = "os/cgroups-v2"
+name = "cgroups v2"
+skill_area = "system-design"
+
+[[topic]]
+id = "os/namespaces"
+name = "Linux namespaces"
+skill_area = "system-design"
+
+[[topic]]
+id = "os/overlayfs"
+name = "overlayfs"
+skill_area = "system-design"
+
+[[topic]]
+id = "os/pivot-root"
+name = "pivot_root and root filesystems"
+skill_area = "system-design"
+
+[[topic]]
+id = "os/process-supervision"
+name = "Process supervision"
+skill_area = "system-design"
+
+[[topic]]
+id = "parsing/abstract-syntax-trees"
+name = "Abstract syntax trees"
+skill_area = "algorithms-and-data-structures"
+
+[[topic]]
+id = "parsing/error-reporting"
+name = "Error positions and reporting"
+skill_area = "system-design"
+
+[[topic]]
+id = "parsing/lexing"
+name = "Lexing and tokenizing"
+skill_area = "algorithms-and-data-structures"
+
+[[topic]]
+id = "parsing/pratt"
+name = "Pratt parsing"
+skill_area = "algorithms-and-data-structures"
+
+[[topic]]
+id = "parsing/recursive-descent"
+name = "Recursive-descent parsing"
+skill_area = "algorithms-and-data-structures"
+
+[[topic]]
+id = "performance/benchmarking"
+name = "Benchmarking"
+skill_area = "performance"
+
+[[topic]]
+id = "performance/pipelining"
+name = "Request pipelining"
+skill_area = "performance"
+
+[[topic]]
+id = "performance/preprocessing-tradeoffs"
+name = "Preprocessing versus query time"
+skill_area = "performance"
+
+[[topic]]
+id = "performance/zero-copy"
+name = "Zero-copy I/O"
+skill_area = "performance"
+
+[[topic]]
+id = "probabilistic/bloom-filter"
+name = "Bloom filters"
+skill_area = "algorithms-and-data-structures"
+
+[[topic]]
+id = "probabilistic/count-min-sketch"
+name = "Count-Min sketch"
+skill_area = "algorithms-and-data-structures"
+
+[[topic]]
+id = "probabilistic/error-bounds"
+name = "Error bounds of probabilistic structures"
+skill_area = "algorithms-and-data-structures"
+
+[[topic]]
+id = "probabilistic/hyperloglog"
+name = "HyperLogLog"
+skill_area = "algorithms-and-data-structures"
+
+[[topic]]
+id = "protocols/binary-encoding"
+name = "Binary wire encoding"
+skill_area = "system-design"
+
+[[topic]]
+id = "protocols/chunked-encoding"
+name = "Chunked transfer encoding"
+skill_area = "system-design"
+
+[[topic]]
+id = "protocols/dns"
+name = "The DNS protocol"
+skill_area = "system-design"
+
+[[topic]]
+id = "protocols/dns-name-compression"
+name = "DNS name compression"
+skill_area = "algorithms-and-data-structures"
+
+[[topic]]
+id = "protocols/http-1-1"
+name = "HTTP/1.1"
+skill_area = "system-design"
+
+[[topic]]
+id = "protocols/resp"
+name = "RESP, the Redis protocol"
+skill_area = "system-design"
+
+[[topic]]
+id = "protocols/text-protocols"
+name = "Text wire protocols"
+skill_area = "system-design"
+
+[[topic]]
+id = "rate-limiting/gcra"
+name = "Generic cell rate algorithm (GCRA)"
+skill_area = "algorithms-and-data-structures"
+
+[[topic]]
+id = "rate-limiting/sliding-window"
+name = "Sliding-window counters"
+skill_area = "algorithms-and-data-structures"
+
+[[topic]]
+id = "rate-limiting/token-bucket"
+name = "Token bucket"
+skill_area = "algorithms-and-data-structures"
+
+[[topic]]
+id = "reliability/backoff-jitter"
+name = "Exponential backoff with jitter"
+skill_area = "system-design"
+
+[[topic]]
+id = "reliability/chaos-engineering"
+name = "Chaos experiments"
+skill_area = "system-design"
+
+[[topic]]
+id = "reliability/circuit-breakers"
+name = "Circuit breakers"
+skill_area = "system-design"
+
+[[topic]]
+id = "reliability/connection-draining"
+name = "Connection draining"
+skill_area = "system-design"
+
+[[topic]]
+id = "reliability/graceful-shutdown"
+name = "Graceful shutdown"
+skill_area = "system-design"
+
+[[topic]]
+id = "reliability/health-checks"
+name = "Health checks and probes"
+skill_area = "system-design"
+
+[[topic]]
+id = "reliability/idempotency"
+name = "Idempotency"
+skill_area = "system-design"
+
+[[topic]]
+id = "reliability/retry-budgets"
+name = "Retries and retry budgets"
+skill_area = "system-design"
+
+[[topic]]
+id = "reliability/slos"
+name = "Service-level objectives"
+skill_area = "system-design"
+
+[[topic]]
+id = "reliability/timeouts"
+name = "Timeouts and deadlines"
+skill_area = "system-design"
+
+[[topic]]
+id = "replication/backlog-offsets"
+name = "Replication backlog and offsets"
+skill_area = "system-design"
+
+[[topic]]
+id = "replication/leader-follower"
+name = "Leader–follower replication"
+skill_area = "system-design"
+
+[[topic]]
+id = "scheduling/bin-packing"
+name = "Bin packing"
+skill_area = "algorithms-and-data-structures"
+
+[[topic]]
+id = "scheduling/cron"
+name = "Cron expressions"
+skill_area = "algorithms-and-data-structures"
+
+[[topic]]
+id = "scheduling/filter-and-score"
+name = "Filtering and scoring"
+skill_area = "algorithms-and-data-structures"
+
+[[topic]]
+id = "scheduling/timer-wheels"
+name = "Timer wheels"
+skill_area = "algorithms-and-data-structures"
+
+[[topic]]
+id = "search/bm25"
+name = "TF-IDF and BM25 ranking"
+skill_area = "algorithms-and-data-structures"
+
+[[topic]]
+id = "search/inverted-index"
+name = "Inverted indexes"
+skill_area = "algorithms-and-data-structures"
+
+[[topic]]
+id = "search/positional-index"
+name = "Positional indexes and phrase queries"
+skill_area = "algorithms-and-data-structures"
+
+[[topic]]
+id = "search/ranking"
+name = "Ranking signals"
+skill_area = "algorithms-and-data-structures"
+
+[[topic]]
+id = "search/stemming"
+name = "Stemming"
+skill_area = "algorithms-and-data-structures"
+
+[[topic]]
+id = "search/tokenization"
+name = "Tokenization and normalization"
+skill_area = "algorithms-and-data-structures"
+
+[[topic]]
+id = "search/wand-top-k"
+name = "WAND top-k retrieval"
+skill_area = "performance"
+
+[[topic]]
+id = "security/hmac-signing"
+name = "HMAC request signing"
+skill_area = "system-design"
+
+[[topic]]
+id = "security/redos"
+name = "Regex denial of service (ReDoS)"
+skill_area = "performance"
+
+[[topic]]
+id = "simulation/deterministic"
+name = "Deterministic simulation"
+skill_area = "system-design"
+
+[[topic]]
+id = "spatial/geohash"
+name = "Geohashes"
+skill_area = "algorithms-and-data-structures"
+
+[[topic]]
+id = "spatial/k-d-tree"
+name = "k-d trees"
+skill_area = "algorithms-and-data-structures"
+
+[[topic]]
+id = "spatial/k-nearest-neighbours"
+name = "k-nearest-neighbour search"
+skill_area = "algorithms-and-data-structures"
+
+[[topic]]
+id = "spatial/quadtree"
+name = "Quadtrees"
+skill_area = "algorithms-and-data-structures"
+
+[[topic]]
+id = "spatial/r-tree"
+name = "R-trees"
+skill_area = "algorithms-and-data-structures"
+
+[[topic]]
+id = "storage/append-only-log"
+name = "Append-only segmented logs"
+skill_area = "system-design"
+
+[[topic]]
+id = "storage/compaction-strategies"
+name = "Leveled and tiered compaction"
+skill_area = "system-design"
+
+[[topic]]
+id = "storage/content-addressing"
+name = "Content addressing"
+skill_area = "system-design"
+
+[[topic]]
+id = "storage/downsampling"
+name = "Downsampling and rollups"
+skill_area = "system-design"
+
+[[topic]]
+id = "storage/multipart-upload"
+name = "Multipart uploads"
+skill_area = "system-design"
+
+[[topic]]
+id = "storage/range-scans"
+name = "Range scans and cursors"
+skill_area = "algorithms-and-data-structures"
+
+[[topic]]
+id = "storage/retention"
+name = "Retention policies"
+skill_area = "system-design"
+
+[[topic]]
+id = "storage/slotted-pages"
+name = "Slotted pages"
+skill_area = "system-design"
+
+[[topic]]
+id = "storage/sparse-index"
+name = "Sparse indexes"
+skill_area = "algorithms-and-data-structures"
+
+[[topic]]
+id = "storage/sstable-format"
+name = "SSTable block format"
+skill_area = "system-design"
+
+[[topic]]
+id = "storage/tombstones"
+name = "Tombstones"
+skill_area = "system-design"
+
+[[topic]]
+id = "storage/write-amplification"
+name = "Read, write and space amplification"
+skill_area = "performance"
+
+[[topic]]
+id = "streaming/top-k"
+name = "Streaming top-K and heavy hitters"
+skill_area = "algorithms-and-data-structures"
+
+[[topic]]
+id = "testing/property-based"
+name = "Property-based testing"
+skill_area = "system-design"
+
+[[topic]]
+id = "text/levenshtein-automata"
+name = "Levenshtein automata"
+skill_area = "algorithms-and-data-structures"
+
+[[topic]]
+id = "text/nfa-simulation"
+name = "Thompson NFA simulation"
+skill_area = "algorithms-and-data-structures"
+
+[[topic]]
+id = "text/regex-automata"
+name = "Regular expressions and automata"
+skill_area = "algorithms-and-data-structures"
+
+[[topic]]
+id = "text/utf-8"
+name = "UTF-8 decoding"
+skill_area = "algorithms-and-data-structures"

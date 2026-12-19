@@ -1,0 +1,11 @@
+schema = 1
+id = "git-internals"
+title = "Build your own git: objects, trees, commits and refs"
+status = "planned"
+difficulty = 3
+kind = "systems"
+real_world_system = "git, Docker layers, Nix"
+skill_areas = ["algorithms-and-data-structures", "system-design"]
+topics = ["storage/content-addressing", "hashing/sha-1", "data-structures/merkle-dag", "compression/zlib"]
+harness = ["cli"]
+summary = "A git-compatible object store: hash and store blobs, write trees and commits, move refs and walk history, so a real git can read the repository it produces."

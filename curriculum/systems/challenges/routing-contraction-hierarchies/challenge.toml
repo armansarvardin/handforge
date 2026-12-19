@@ -1,0 +1,13 @@
+schema = 1
+id = "routing-contraction-hierarchies"
+title = "Navigation 3: Contraction Hierarchies"
+status = "planned"
+difficulty = 5
+kind = "systems"
+real_world_system = "OSRM"
+skill_areas = ["algorithms-and-data-structures", "performance"]
+topics = ["graphs/contraction-hierarchies", "graphs/witness-search", "performance/preprocessing-tradeoffs"]
+prerequisites = ["routing-astar"]
+arc = { id = "routing", part = 3 }
+harness = ["cli"]
+summary = "The technique behind production routing engines: preprocess the graph into a hierarchy of shortcuts so continent-scale queries take milliseconds."

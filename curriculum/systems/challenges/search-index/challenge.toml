@@ -1,0 +1,12 @@
+schema = 1
+id = "search-index"
+title = "Search 1: a tokenizer, an inverted index and BM25"
+status = "planned"
+difficulty = 3
+kind = "systems"
+real_world_system = "Apache Lucene, Tantivy"
+skill_areas = ["algorithms-and-data-structures"]
+topics = ["search/tokenization", "search/stemming", "search/inverted-index", "search/bm25"]
+arc = { id = "search", part = 1 }
+harness = ["cli"]
+summary = "A full-text search engine over a document collection: normalize and stem text, build an inverted index, and rank results by relevance."

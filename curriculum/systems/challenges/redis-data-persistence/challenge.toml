@@ -1,0 +1,13 @@
+schema = 1
+id = "redis-data-persistence"
+title = "Redis 2: sorted sets with a skip list, AOF and RDB persistence"
+status = "planned"
+difficulty = 4
+kind = "systems"
+real_world_system = "Redis"
+skill_areas = ["algorithms-and-data-structures", "system-design"]
+topics = ["data-structures/skip-list", "durability/fsync-policies", "durability/snapshots", "durability/crash-recovery"]
+prerequisites = ["redis-protocol"]
+arc = { id = "redis", part = 2 }
+harness = ["tcp"]
+summary = "Sorted sets backed by a skip list, then durability: an append-only file with configurable fsync, point-in-time snapshots, and recovery after a crash."

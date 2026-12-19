@@ -1,0 +1,13 @@
+schema = 1
+id = "orchestrator-console"
+title = "Kubernetes 4: service discovery and a live console"
+status = "planned"
+difficulty = 4
+kind = "fullstack"
+real_world_system = "Kubernetes, Lens"
+skill_areas = ["system-design"]
+topics = ["orchestration/service-discovery", "load-balancing/algorithms", "frontend/watch-driven-ui"]
+prerequisites = ["orchestrator-controllers", "load-balancer-resilience"]
+arc = { id = "orchestrator", part = 4 }
+harness = ["http", "browser"]
+summary = "Route traffic to running workloads through your load balancer as they come and go, and build a TypeScript console that shows the cluster live from watch streams."

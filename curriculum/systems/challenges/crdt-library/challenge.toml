@@ -1,0 +1,12 @@
+schema = 1
+id = "crdt-library"
+title = "CRDT 1: counters, sets and a sequence CRDT"
+status = "planned"
+difficulty = 4
+kind = "systems"
+real_world_system = "Automerge, Figma multiplayer"
+skill_areas = ["system-design", "algorithms-and-data-structures"]
+topics = ["distributed/crdts", "distributed/causality", "distributed/vector-clocks", "distributed/sequence-crdts", "testing/property-based"]
+arc = { id = "crdt", part = 1 }
+harness = ["cli"]
+summary = "A library of conflict-free replicated data types that converge however their updates are ordered, delayed or duplicated, checked with property-based tests."

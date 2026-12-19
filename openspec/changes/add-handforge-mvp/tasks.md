@@ -114,8 +114,9 @@
 
 ## 12. Default track catalog and the private reference repository
 
-- [ ] 12.1 Write `curriculum/systems/topics.toml` covering the topics of all 52 challenges in design D19, each with a skill area. Verify that `handforge author lint curriculum/systems` reports no topic errors.
-- [ ] 12.2 Write `curriculum/systems/track.toml` with the five tiers and 52 ids in order, plus `planned` manifests for weeks 7–52 (title, difficulty, kind, topics, skill areas, real-world system, arc and part, a one-paragraph summary). Verify that lint passes, `handforge roadmap` lists 52 entries in 5 tiers, and the frontend share is 4/52.
+- [x] 12.1 Write `curriculum/systems/topics.toml` covering the topics of all 52 challenges in design D19, each with a skill area. Verify that `handforge author lint curriculum/systems` reports no topic errors.
+- [x] 12.2 Write `curriculum/systems/track.toml` with the five tiers and 52 ids in order, plus `planned` manifests for weeks 7–52 (title, difficulty, kind, topics, skill areas, real-world system, arc and part, a one-paragraph summary). Verify that lint passes, `handforge roadmap` lists 52 entries in 5 tiers, and the frontend share is 4/52.
+  - Note: weeks 1–6 also start as `planned` manifests with their catalog fields; group 14 turns them `ready`. Every catalog entry already declares its `harness` kinds (weeks 12, 20 and 43 declare `udp`, `browser` and `sim`), ahead of 13.1. The CI content lint is now unconditional.
 - [ ] 12.3 Create the private GitHub repository `handforge-reference` **only after the user explicitly confirms**, add a read-only deploy key, and set the `REFERENCE_DEPLOY_KEY` secret in the public repository. Verify that a `workflow_dispatch` run of `content.yml` can check it out.
 
 ## 13. Authoring skill and gates without AI

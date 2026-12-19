@@ -1,0 +1,13 @@
+schema = 1
+id = "container-images"
+title = "Containers 2: OCI images, overlayfs and networking"
+status = "planned"
+difficulty = 4
+kind = "systems"
+real_world_system = "Docker, OCI registries"
+skill_areas = ["system-design"]
+topics = ["containers/oci-images", "containers/registry-api", "storage/content-addressing", "os/overlayfs", "networking/veth-bridge"]
+prerequisites = ["container-runtime"]
+arc = { id = "containers", part = 2 }
+harness = ["cli", "http"]
+summary = "Pull real images from an OCI registry, verify their digests, stack their layers with overlayfs, and give containers network access through a bridge. Requires Linux."

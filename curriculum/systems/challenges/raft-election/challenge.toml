@@ -1,0 +1,12 @@
+schema = 1
+id = "raft-election"
+title = "Raft 1: leader election in a simulated network"
+status = "planned"
+difficulty = 4
+kind = "systems"
+real_world_system = "etcd, Consul"
+skill_areas = ["system-design"]
+topics = ["consensus/raft", "consensus/leader-election", "simulation/deterministic"]
+arc = { id = "raft", part = 1 }
+harness = ["sim"]
+summary = "Leader election for the Raft consensus algorithm, tested in a deterministic simulated network that drops, delays and partitions messages."

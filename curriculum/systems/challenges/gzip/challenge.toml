@@ -1,0 +1,11 @@
+schema = 1
+id = "gzip"
+title = "Build your own gzip: DEFLATE with LZ77 and Huffman coding"
+status = "planned"
+difficulty = 3
+kind = "systems"
+real_world_system = "gzip/zlib, zstd"
+skill_areas = ["algorithms-and-data-structures", "performance"]
+topics = ["compression/bit-io", "compression/huffman", "compression/lz77", "integrity/crc32"]
+harness = ["cli"]
+summary = "A gzip-compatible compressor and decompressor built on DEFLATE. Files it writes must open with the real gzip, and files the real gzip writes must open with it."

@@ -1,0 +1,13 @@
+schema = 1
+id = "sql-optimizer"
+title = "SQL 3: a cost-based optimizer and EXPLAIN"
+status = "planned"
+difficulty = 5
+kind = "systems"
+real_world_system = "PostgreSQL planner"
+skill_areas = ["performance", "algorithms-and-data-structures"]
+topics = ["databases/predicate-pushdown", "databases/join-ordering", "databases/histograms", "databases/cost-based-optimization"]
+prerequisites = ["sql-executor"]
+arc = { id = "sql", part = 3 }
+harness = ["cli"]
+summary = "Rewrite and plan queries using statistics so the same SQL runs orders of magnitude faster, and explain the chosen plan."

@@ -1,0 +1,86 @@
+schema = 1
+id = "systems"
+title = "Build Your Own Systems"
+description = "Fifty-two weekly challenges, one real production system each: written by hand, checked against your public repository."
+
+[[tier]]
+id = "foundations"
+title = "Tier 1 — Foundations"
+challenges = [
+  "jq-lite",
+  "grep-regex",
+  "memcached-lite",
+  "gzip",
+  "http-server",
+  "rate-limiter",
+  "stream-analytics",
+  "git-internals",
+]
+
+[[tier]]
+id = "networked-systems"
+title = "Tier 2 — Networked systems"
+challenges = [
+  "redis-protocol",
+  "redis-data-persistence",
+  "redis-replication",
+  "dns-resolver",
+  "load-balancer-core",
+  "load-balancer-resilience",
+  "log-broker-storage",
+  "log-broker-consumers",
+  "job-scheduler",
+  "container-runtime",
+  "container-images",
+  "live-metrics-dashboard",
+]
+
+[[tier]]
+id = "algorithms-at-scale"
+title = "Tier 3 — Algorithms at scale"
+challenges = [
+  "routing-graph",
+  "routing-astar",
+  "routing-contraction-hierarchies",
+  "routing-map-app",
+  "search-index",
+  "search-compression-topk",
+  "search-typeahead",
+  "geo-proximity",
+  "diff-merge",
+  "crdt-library",
+  "collab-editor",
+  "distributed-cache",
+]
+
+[[tier]]
+id = "storage-engines"
+title = "Tier 4 — Storage engines and databases"
+challenges = [
+  "lsm-memtable-wal",
+  "lsm-sstables",
+  "lsm-compaction",
+  "btree-pager",
+  "btree-concurrency",
+  "sql-parser",
+  "sql-executor",
+  "sql-optimizer",
+  "mvcc-transactions",
+  "time-series-db",
+]
+
+[[tier]]
+id = "distributed-systems"
+title = "Tier 5 — Distributed systems and orchestration"
+challenges = [
+  "raft-election",
+  "raft-replication",
+  "raft-kv",
+  "gossip-membership",
+  "object-storage",
+  "orchestrator-api",
+  "orchestrator-scheduler",
+  "orchestrator-controllers",
+  "orchestrator-console",
+  "capstone-platform",
+]

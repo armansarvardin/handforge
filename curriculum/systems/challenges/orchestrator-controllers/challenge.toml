@@ -1,0 +1,13 @@
+schema = 1
+id = "orchestrator-controllers"
+title = "Kubernetes 3: controllers, rolling updates and self-healing"
+status = "planned"
+difficulty = 5
+kind = "systems"
+real_world_system = "Kubernetes"
+skill_areas = ["system-design"]
+topics = ["orchestration/reconciliation", "orchestration/rolling-updates", "orchestration/owner-references", "reliability/health-checks", "reliability/backoff-jitter"]
+prerequisites = ["orchestrator-scheduler"]
+arc = { id = "orchestrator", part = 3 }
+harness = ["http"]
+summary = "Controllers that keep reconciling actual state toward desired state: replica sets, rolling updates, health probes and restarts with backoff."

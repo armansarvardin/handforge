@@ -1,0 +1,11 @@
+schema = 1
+id = "live-metrics-dashboard"
+title = "A real-time metrics dashboard without chart libraries"
+status = "planned"
+difficulty = 3
+kind = "frontend"
+real_world_system = "Grafana, Datadog"
+skill_areas = ["performance", "system-design"]
+topics = ["frontend/server-sent-events", "frontend/websocket", "frontend/canvas-rendering", "data-structures/ring-buffer", "algorithms/lttb-downsampling", "observability/metrics"]
+harness = ["browser"]
+summary = "A TypeScript dashboard that streams live metrics from a server and draws them on canvas at a smooth frame rate, keeping bounded history and downsampling long ranges without a charting library."

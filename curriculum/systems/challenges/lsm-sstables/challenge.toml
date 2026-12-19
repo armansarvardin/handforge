@@ -1,0 +1,13 @@
+schema = 1
+id = "lsm-sstables"
+title = "LSM 2: SSTables, Bloom filters and merge iterators"
+status = "planned"
+difficulty = 4
+kind = "systems"
+real_world_system = "RocksDB"
+skill_areas = ["system-design", "algorithms-and-data-structures"]
+topics = ["storage/sstable-format", "storage/sparse-index", "probabilistic/bloom-filter", "algorithms/k-way-merge"]
+prerequisites = ["lsm-memtable-wal"]
+arc = { id = "lsm", part = 2 }
+harness = ["cli"]
+summary = "Flush the memtable into immutable sorted files with block indexes and Bloom filters, and read across them with merging iterators."

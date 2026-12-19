@@ -1,0 +1,12 @@
+schema = 1
+id = "sql-parser"
+title = "SQL 1: a lexer, a Pratt parser and a catalog"
+status = "planned"
+difficulty = 3
+kind = "systems"
+real_world_system = "SQLite, DuckDB"
+skill_areas = ["algorithms-and-data-structures"]
+topics = ["parsing/lexing", "parsing/pratt", "parsing/abstract-syntax-trees", "databases/catalog"]
+arc = { id = "sql", part = 1 }
+harness = ["cli"]
+summary = "The front end of a SQL database: tokenize and parse a useful SQL subset into a syntax tree, and resolve names against a catalog of tables and columns."

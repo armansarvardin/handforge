@@ -1,0 +1,13 @@
+schema = 1
+id = "mvcc-transactions"
+title = "SQL 4: MVCC with snapshot isolation"
+status = "planned"
+difficulty = 5
+kind = "systems"
+real_world_system = "PostgreSQL, CockroachDB"
+skill_areas = ["system-design"]
+topics = ["databases/mvcc", "databases/snapshot-isolation", "databases/write-skew", "databases/vacuum"]
+prerequisites = ["sql-optimizer"]
+arc = { id = "sql", part = 4 }
+harness = ["cli"]
+summary = "Concurrent transactions that read consistent snapshots without blocking writers, detect conflicting writes, and clean up versions nobody can see any more."

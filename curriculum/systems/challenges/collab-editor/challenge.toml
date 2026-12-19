@@ -1,0 +1,13 @@
+schema = 1
+id = "collab-editor"
+title = "CRDT 2: a collaborative editor with presence"
+status = "planned"
+difficulty = 4
+kind = "fullstack"
+real_world_system = "Google Docs, Figma"
+skill_areas = ["system-design"]
+topics = ["distributed/crdts", "frontend/websocket", "collaboration/presence", "collaboration/offline-merge"]
+prerequisites = ["crdt-library"]
+arc = { id = "crdt", part = 2 }
+harness = ["browser"]
+summary = "A real-time collaborative text editor in TypeScript on top of your sequence CRDT, with a sync server, live cursors and offline edits that merge on reconnect."

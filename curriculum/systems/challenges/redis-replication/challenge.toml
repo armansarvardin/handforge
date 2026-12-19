@@ -1,0 +1,13 @@
+schema = 1
+id = "redis-replication"
+title = "Redis 3: replication, pub/sub and pipelining"
+status = "planned"
+difficulty = 4
+kind = "systems"
+real_world_system = "Redis"
+skill_areas = ["system-design", "performance"]
+topics = ["replication/leader-follower", "replication/backlog-offsets", "messaging/pub-sub", "performance/pipelining", "performance/benchmarking"]
+prerequisites = ["redis-data-persistence"]
+arc = { id = "redis", part = 3 }
+harness = ["tcp"]
+summary = "Leader–follower replication with partial resynchronization, publish/subscribe fan-out, and pipelined requests, measured with a benchmark against your own earlier numbers."

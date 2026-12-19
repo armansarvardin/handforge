@@ -1,0 +1,11 @@
+schema = 1
+id = "job-scheduler"
+title = "A distributed job queue with retries, cron and a dead-letter queue"
+status = "planned"
+difficulty = 3
+kind = "systems"
+real_world_system = "Sidekiq, Amazon SQS, Temporal"
+skill_areas = ["system-design", "algorithms-and-data-structures"]
+topics = ["messaging/visibility-timeouts", "reliability/backoff-jitter", "reliability/idempotency", "scheduling/timer-wheels", "scheduling/cron", "messaging/dead-letter-queues"]
+harness = ["http"]
+summary = "A job queue that workers lease jobs from, with visibility timeouts, retries with backoff, recurring cron schedules, delayed jobs on a timer wheel, and a dead-letter queue for jobs that keep failing."
