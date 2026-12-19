@@ -1,0 +1,174 @@
+---
+source: crates/handforge-content/tests/render.rs
+expression: redact_style(&page)
+---
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="generator" content="handforge">
+<title>Toy key-value store</title>
+<style>
+[stylesheet]
+</style>
+</head>
+<body>
+<main class="hf-page">
+<article class="hf-doc" id="doc-brief">
+<h1 id="brief-toy-key-value-store">Toy key-value store</h1>
+<div class="hf-callout hf-callout-note" role="note">
+<p class="hf-callout-title">Note</p>
+<p>This is a renderer test fixture about a toy key-value store. It is not a real challenge.</p>
+</div>
+<h2 id="brief-at-a-glance">At a glance</h2>
+<div class="hf-table">
+<table>
+<thead>
+<tr>
+<th style="text-align: left">Field</th>
+<th style="text-align: right">Value</th>
+<th style="text-align: center">Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left">Difficulty</td>
+<td style="text-align: right">2 / 5</td>
+<td style="text-align: center">lorem</td>
+</tr>
+<tr>
+<td style="text-align: left">Core hours</td>
+<td style="text-align: right">6</td>
+<td style="text-align: center">ipsum dolor sit amet, consectetur adipiscing elit</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Lorem ipsum dolor sit amet, <em>consectetur</em> adipiscing elit, <strong>sed do</strong> eiusmod tempor
+<code>incididunt</code> ut labore et dolore magna aliqua<sup class="hf-fnref"><a href="#brief-fn-1" id="brief-fnref-1" role="doc-noteref">1</a></sup>. Ut enim ad minim veniam, quis nostrud
+exercitation <del>ullamco</del> laboris. Read the <a href="#guide-milestone-1-parse-and-print">first milestone</a>,
+the <a href="#brief-requirements">requirements</a> and <a href="https://example.com/docs">the upstream docs</a>.</p>
+<figure class="hf-figure">
+<div class="hf-diagram">
+<svg id="hf-brief-fig1-my-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 120" width="320" height="120" role="img" aria-labelledby="hf-brief-fig1-chart-title-my-svg">
+<title id="hf-brief-fig1-chart-title-my-svg">Store architecture</title>
+<style>#hf-brief-fig1-my-svg{font-family:sans-serif;font-size:14px;}#hf-brief-fig1-my-svg .node rect{fill:#eef;stroke:#336;}</style>
+<defs><marker id="hf-brief-fig1-my-svg_arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#336"/></marker></defs>
+<g class="node"><rect x="10" y="40" width="100" height="40" rx="4"/><text x="60" y="65" text-anchor="middle">client</text></g>
+<g class="node"><rect x="210" y="40" width="100" height="40" rx="4"/><text x="260" y="65" text-anchor="middle">store</text></g>
+<path d="M110,60 L208,60" stroke="#336" marker-end="url(#hf-brief-fig1-my-svg_arrow)"/>
+</svg>
+</div>
+<figcaption>Store architecture</figcaption>
+</figure>
+<h2 id="brief-requirements">Requirements</h2>
+<ul class="hf-tasks">
+<li class="hf-task"><input type="checkbox" disabled checked> Accept <code>SET</code> and <code>GET</code> commands</li>
+<li class="hf-task"><input type="checkbox" disabled> Keep an append-only log
+<ul>
+<li>Lorem ipsum dolor sit amet</li>
+<li>Consectetur adipiscing elit</li>
+</ul></li>
+<li class="hf-task"><input type="checkbox" disabled> Answer within a deadline</li>
+</ul>
+<ol>
+<li>Read a line.</li>
+<li>Parse it.</li>
+<li>Answer it.</li>
+</ol>
+<div class="hf-callout hf-callout-tip" role="note">
+<p class="hf-callout-title">Tip</p>
+<p>Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore.</p>
+</div>
+<div class="hf-callout hf-callout-warning" role="note">
+<p class="hf-callout-title">Warning</p>
+<p>Excepteur sint occaecat cupidatat non proident.</p>
+</div>
+<blockquote>
+<p>A plain quote: sunt in culpa qui officia deserunt mollit anim id est laborum.</p>
+</blockquote>
+<pre class="hf-code" data-lang="rust"><code><span style="--l:#969896;--d:#5c6370">/// A toy store. Only the shape is given here.
+</span><span style="--l:#a71d5d;--d:#c678dd">pub struct </span><span style="--l:#333333;--d:#e5c07b">Store </span><span style="--l:#333333;--d:#dcdfe4">{
+    </span><span style="--l:#969896;--d:#5c6370">// fields are up to you
+</span><span style="--l:#333333;--d:#dcdfe4">}
+
+</span><span style="--l:#a71d5d;--d:#c678dd">impl </span><span style="--l:#333333;--d:#e5c07b">Store </span><span style="--l:#333333;--d:#dcdfe4">{
+    </span><span style="--l:#a71d5d;--d:#c678dd">pub fn </span><span style="--l:#795da3;--d:#61afef">get</span><span style="--l:#333333;--d:#dcdfe4">(</span><span style="--l:#a71d5d;--d:#c678dd">&amp;</span><span style="--l:#0086b3;--d:#e06c75">self</span><span style="--l:#333333;--d:#dcdfe4">, </span><span style="--l:#0086b3;--d:#e06c75">key</span><span style="--l:#333333;--d:#dcdfe4">: </span><span style="--l:#a71d5d;--d:#c678dd">&amp;</span><span style="--l:#333333;--d:#dcdfe4">[</span><span style="--l:#a71d5d;--d:#c678dd">u8</span><span style="--l:#333333;--d:#dcdfe4">]) -&gt; </span><span style="--l:#0086b3;--d:#dcdfe4">Option</span><span style="--l:#333333;--d:#dcdfe4">&lt;</span><span style="--l:#a71d5d;--d:#c678dd">&amp;</span><span style="--l:#333333;--d:#dcdfe4">[</span><span style="--l:#a71d5d;--d:#c678dd">u8</span><span style="--l:#333333;--d:#dcdfe4">]&gt; {
+        todo!()
+    }
+}
+</span></code></pre>
+<figure class="hf-figure hf-text-figure">
+<pre class="hf-code"><code>+----------+-----------+-------------+
+| len: u32 | key bytes | value bytes |
++----------+-----------+-------------+
+</code></pre>
+<figcaption>Record layout on disk</figcaption>
+</figure>
+<p>Edge cases: a #hash, a $dollar, an @at, &lt;angle&gt;, [bracket], back\slash, a/b//c, ~tilde,
+= equals, + plus, - minus, 1. dot, *literal stars*, snake_case_name and <code>inline #code</code>.</p>
+<hr>
+<p>Remote things stay remote: <span class="hf-missing">Remote image not embedded: <a href="https://example.com/badge.svg">remote badge</a></span> and
+<span class="hf-missing">Remote image not embedded: <a href="https://example.com/pixel.png">pixel</a></span>.</p>
+<section class="hf-footnotes" role="doc-endnotes">
+<hr>
+<ol>
+<li id="brief-fn-1">
+<p>Lorem ipsum footnote with a <a href="https://example.com/footnote">link</a>. <a href="#brief-fnref-1" class="hf-backref" aria-label="Back to reference 1">↩</a></p>
+</li>
+</ol>
+</section>
+</article>
+<article class="hf-doc" id="doc-guide">
+<h1 id="guide-guide-toy-key-value-store">Guide: toy key-value store</h1>
+<h2 id="guide-milestone-1-parse-and-print">Milestone 1: Parse and print</h2>
+<h3 id="guide-concepts">Concepts</h3>
+<p>Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut
+labore et dolore magna aliqua.</p>
+<figure class="hf-figure">
+<div class="hf-diagram">
+<svg id="hf-guide-fig1-my-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 80" width="200" height="80">
+<style>#hf-guide-fig1-my-svg{font-family:sans-serif;font-size:12px;}</style>
+<defs><marker id="hf-guide-fig1-my-svg_arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z"/></marker></defs>
+<text x="10" y="45">request</text>
+<path d="M70,40 L130,40" stroke="#000" marker-end="url(#hf-guide-fig1-my-svg_arrow)"/>
+<text x="140" y="45">reply</text>
+</svg>
+</div>
+<figcaption>Request flow through the store</figcaption>
+</figure>
+<p>A long signature, to check that code wraps in the PDF:</p>
+<pre class="hf-code" data-lang="rust"><code><span style="--l:#a71d5d;--d:#c678dd">pub fn </span><span style="--l:#795da3;--d:#61afef">open_with_options</span><span style="--l:#333333;--d:#dcdfe4">(</span><span style="--l:#0086b3;--d:#e06c75">path</span><span style="--l:#333333;--d:#dcdfe4">: </span><span style="--l:#a71d5d;--d:#c678dd">&amp;</span><span style="--l:#333333;--d:#dcdfe4">std::path::Path, </span><span style="--l:#0086b3;--d:#e06c75">create_if_missing</span><span style="--l:#333333;--d:#dcdfe4">: </span><span style="--l:#a71d5d;--d:#c678dd">bool</span><span style="--l:#333333;--d:#dcdfe4">, </span><span style="--l:#0086b3;--d:#e06c75">sync_every_write</span><span style="--l:#333333;--d:#dcdfe4">: </span><span style="--l:#a71d5d;--d:#c678dd">bool</span><span style="--l:#333333;--d:#dcdfe4">, </span><span style="--l:#0086b3;--d:#e06c75">max_log_bytes</span><span style="--l:#333333;--d:#dcdfe4">: </span><span style="--l:#a71d5d;--d:#c678dd">u64</span><span style="--l:#333333;--d:#dcdfe4">) -&gt; std::io::</span><span style="--l:#0086b3;--d:#dcdfe4">Result</span><span style="--l:#333333;--d:#dcdfe4">&lt;Store&gt; {
+    todo!()
+}
+</span></code></pre>
+<h3 id="guide-pitfalls">Pitfalls</h3>
+<div class="hf-callout hf-callout-caution" role="note">
+<p class="hf-callout-title">Caution</p>
+<p>Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip.</p>
+</div>
+<div class="hf-callout hf-callout-important" role="note">
+<p class="hf-callout-title">Important</p>
+<p>Duis aute irure dolor in reprehenderit.</p>
+</div>
+<h3 id="guide-verify">Verify</h3>
+<pre class="hf-code" data-lang="console"><code><span style="--l:#0086b3;--d:#e06c75">$</span><span style="--l:#333333;--d:#dcdfe4"> handforge check m1
+</span></code></pre>
+<h2 id="guide-milestone-2-persist">Milestone 2: Persist</h2>
+<h3 id="guide-pitfalls-1">Pitfalls</h3>
+<p>Back to the <a href="#doc-brief">brief</a> or the <a href="#guide-pitfalls">first pitfalls</a>.</p>
+<ul class="hf-tasks">
+<li class="hf-task"><input type="checkbox" disabled> Lorem ipsum</li>
+<li>A plain item in a task list</li>
+<li class="hf-task"><input type="checkbox" disabled checked> Dolor sit amet</li>
+</ul>
+<pre class="hf-code" data-lang="toml"><code><span style="--l:#333333;--d:#dcdfe4">[[</span><span style="--l:#333333;--d:#e5c07b">case</span><span style="--l:#333333;--d:#dcdfe4">]]
+</span><span style="--l:#63a35c;--d:#e06c75">id </span><span style="--l:#333333;--d:#dcdfe4">= </span><span style="--l:#183691;--d:#98c379">&quot;toy-roundtrip&quot;
+</span><span style="--l:#63a35c;--d:#e06c75">args </span><span style="--l:#333333;--d:#dcdfe4">= [</span><span style="--l:#183691;--d:#98c379">&quot;--port&quot;</span><span style="--l:#333333;--d:#dcdfe4">, </span><span style="--l:#183691;--d:#98c379">&quot;{port}&quot;</span><span style="--l:#333333;--d:#dcdfe4">]
+</span></code></pre>
+</article>
+</main>
+</body>
+</html>

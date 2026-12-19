@@ -1,0 +1,134 @@
+---
+source: crates/handforge-content/tests/render.rs
+expression: typst_body(&source)
+---
+
+// ---- Document ----
+
+#show: challenge.with(
+  title: "Toy key-value store",
+  week: 3,
+  difficulty: 2,
+  hours-core: 6,
+  hours-stretch: 2.5,
+  topics: ("storage/append-log", "networking/tcp",),
+  real-world-system: "A \"toy\" cache",
+)
+
+#hf-part("Brief")
+#metadata(none) <doc-brief>
+
+= Toy key\-value store <brief-toy-key-value-store>
+
+#hf-callout("note")[
+This is a renderer test fixture about a toy key\-value store. It is not a real challenge.
+]
+
+== At a glance <brief-at-a-glance>
+
+#table(
+  columns: 3,
+  align: (left, right, center,),
+  table.header([Field], [Value], [Notes]),
+  [Difficulty], [2 \/ 5], [lorem],
+  [Core hours], [6], [ipsum dolor sit amet, consectetur adipiscing elit],
+)
+
+Lorem ipsum dolor sit amet, #emph[consectetur] adipiscing elit, #strong[sed do] eiusmod tempor #raw("incididunt") ut labore et dolore magna aliqua#footnote[Lorem ipsum footnote with a #link("https://example.com/footnote")[link]\.]<brief-fn-1>. Ut enim ad minim veniam, quis nostrud exercitation #strike[ullamco] laboris. Read the #link(<guide-milestone-1-parse-and-print>)[first milestone], the #link(<brief-requirements>)[requirements] and #link("https://example.com/docs")[the upstream docs]\.
+
+#figure(
+  hf-image("diagrams/architecture.svg", alt: "Store architecture"),
+  caption: [Store architecture],
+)
+
+== Requirements <brief-requirements>
+
+#list(marker: [], tight: true,
+  [#hf-task(true)[Accept #raw("SET") and #raw("GET") commands]],
+  [#hf-task(false)[Keep an append\-only log
+#list(tight: true,
+  [Lorem ipsum dolor sit amet],
+  [Consectetur adipiscing elit],
+)]],
+  [#hf-task(false)[Answer within a deadline]],
+)
+
+#enum(start: 1, tight: true,
+  [Read a line.],
+  [Parse it.],
+  [Answer it.],
+)
+
+#hf-callout("tip")[
+Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore.
+]
+
+#hf-callout("warning")[
+Excepteur sint occaecat cupidatat non proident.
+]
+
+#quote(block: true)[
+A plain quote: sunt in culpa qui officia deserunt mollit anim id est laborum.
+]
+
+#raw(block: true, lang: "rust", "/// A toy store. Only the shape is given here.\npub struct Store {\n    // fields are up to you\n}\n\nimpl Store {\n    pub fn get(&self, key: &[u8]) -> Option<&[u8]> {\n        todo!()\n    }\n}")
+
+#figure(
+  kind: image,
+  raw(block: true, "+----------+-----------+-------------+\n| len: u32 | key bytes | value bytes |\n+----------+-----------+-------------+"),
+  caption: [Record layout on disk],
+)
+
+Edge cases: a \#hash, a \$dollar, an \@at, \<angle\>, \[bracket\], back\\slash, a\/b\/\/c, \~tilde, \= equals, \+ plus, \- minus, 1. dot, \*literal stars\*, snake\_case\_name and #raw("inline #code")\.
+
+#line(length: 100%, stroke: 0.5pt + hf-rule)
+
+Remote things stay remote: #link("https://example.com/badge.svg")[remote badge] and .
+
+#hf-part("Guide")
+#metadata(none) <doc-guide>
+
+= Guide: toy key\-value store <guide-guide-toy-key-value-store>
+
+== Milestone 1: Parse and print <guide-milestone-1-parse-and-print>
+
+=== Concepts <guide-concepts>
+
+Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.
+
+#figure(
+  hf-image("diagrams/flow.svg", alt: "Request flow through the store"),
+  caption: [Request flow through the store],
+)
+
+A long signature, to check that code wraps in the PDF:
+
+#raw(block: true, lang: "rust", "pub fn open_with_options(path: &std::path::Path, create_if_missing: bool, sync_every_write: bool, max_log_bytes: u64) -> std::io::Result<Store> {\n    todo!()\n}")
+
+=== Pitfalls <guide-pitfalls>
+
+#hf-callout("caution")[
+Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip.
+]
+
+#hf-callout("important")[
+Duis aute irure dolor in reprehenderit.
+]
+
+=== Verify <guide-verify>
+
+#raw(block: true, lang: "console", "$ handforge check m1")
+
+== Milestone 2: Persist <guide-milestone-2-persist>
+
+=== Pitfalls <guide-pitfalls-1>
+
+Back to the #link(<doc-brief>)[brief] or the #link(<guide-pitfalls>)[first pitfalls]\.
+
+#list(marker: [], tight: true,
+  [#hf-task(false)[Lorem ipsum]],
+  [#hf-task(none)[A plain item in a task list]],
+  [#hf-task(true)[Dolor sit amet]],
+)
+
+#raw(block: true, lang: "toml", "[[case]]\nid = \"toy-roundtrip\"\nargs = [\"--port\", \"{port}\"]")

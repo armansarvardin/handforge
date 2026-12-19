@@ -1,0 +1,422 @@
+/* handforge document theme.
+ *
+ * Embedded into every HTML page by crates/handforge-content/src/render/html.rs. It loads nothing
+ * from the network: system fonts only, and no imported stylesheets, fonts or images. Light and
+ * dark follow prefers-color-scheme; printing always uses the light palette.
+ */
+
+:root {
+  color-scheme: light dark;
+  --hf-bg: #ffffff;
+  --hf-fg: #1f2328;
+  --hf-muted: #59636e;
+  --hf-border: #d1d9e0;
+  --hf-subtle: #f6f8fa;
+  --hf-link: #0969da;
+  --hf-code-bg: #f6f8fa;
+  --hf-inline-code-bg: rgba(129, 139, 152, 0.15);
+  --hf-note: #0969da;
+  --hf-tip: #1a7f37;
+  --hf-important: #8250df;
+  --hf-warning: #9a6700;
+  --hf-caution: #cf222e;
+  --hf-diagram-bg: #ffffff;
+}
+
+@media screen and (prefers-color-scheme: dark) {
+  :root {
+    --hf-bg: #0d1117;
+    --hf-fg: #e6edf3;
+    --hf-muted: #9198a1;
+    --hf-border: #3d444d;
+    --hf-subtle: #151b23;
+    --hf-link: #4493f8;
+    --hf-code-bg: #151b23;
+    --hf-inline-code-bg: rgba(101, 108, 118, 0.25);
+    --hf-note: #4493f8;
+    --hf-tip: #3fb950;
+    --hf-important: #ab7df8;
+    --hf-warning: #d29922;
+    --hf-caution: #f85149;
+    --hf-diagram-bg: #f6f8fa;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--hf-bg);
+  color: var(--hf-fg);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial,
+    sans-serif;
+  font-size: 16px;
+  line-height: 1.6;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+}
+
+.hf-page {
+  max-width: 50rem;
+  margin: 0 auto;
+  padding: 2rem 1.25rem 4rem;
+}
+
+.hf-doc + .hf-doc {
+  margin-top: 4rem;
+  padding-top: 2rem;
+  border-top: 3px double var(--hf-border);
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  line-height: 1.25;
+  margin: 1.8em 0 0.6em;
+  font-weight: 600;
+}
+
+h1 {
+  font-size: 2em;
+  margin-top: 0.4em;
+  padding-bottom: 0.3em;
+  border-bottom: 1px solid var(--hf-border);
+}
+
+h2 {
+  font-size: 1.5em;
+  padding-bottom: 0.3em;
+  border-bottom: 1px solid var(--hf-border);
+}
+
+h3 {
+  font-size: 1.25em;
+}
+
+h4 {
+  font-size: 1em;
+}
+
+h5,
+h6 {
+  font-size: 0.875em;
+  color: var(--hf-muted);
+}
+
+p,
+ul,
+ol,
+table,
+pre,
+blockquote,
+figure,
+.hf-callout,
+.hf-table {
+  margin: 0 0 1em;
+}
+
+a {
+  color: var(--hf-link);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+hr {
+  border: 0;
+  border-top: 1px solid var(--hf-border);
+  margin: 2em 0;
+}
+
+ul,
+ol {
+  padding-left: 2em;
+}
+
+li + li {
+  margin-top: 0.25em;
+}
+
+li > ul,
+li > ol {
+  margin-bottom: 0;
+}
+
+ul.hf-tasks {
+  list-style: none;
+  padding-left: 1.2em;
+}
+
+.hf-task > input {
+  margin: 0 0.4em 0 -1.2em;
+  vertical-align: middle;
+}
+
+blockquote {
+  margin-left: 0;
+  padding: 0 1em;
+  color: var(--hf-muted);
+  border-left: 0.25em solid var(--hf-border);
+}
+
+code,
+pre,
+kbd {
+  font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono",
+    monospace;
+  font-size: 0.875em;
+  font-variant-ligatures: none;
+}
+
+:not(pre) > code {
+  padding: 0.15em 0.35em;
+  border-radius: 6px;
+  background: var(--hf-inline-code-bg);
+  white-space: break-spaces;
+}
+
+pre {
+  position: relative;
+  padding: 1em;
+  overflow-x: auto;
+  border-radius: 6px;
+  border: 1px solid var(--hf-border);
+  background: var(--hf-code-bg);
+  line-height: 1.45;
+}
+
+pre > code {
+  font-size: inherit;
+}
+
+pre[data-lang]::before {
+  content: attr(data-lang);
+  position: absolute;
+  top: 0.3em;
+  right: 0.6em;
+  font-size: 0.75em;
+  color: var(--hf-muted);
+}
+
+.hf-code span {
+  color: var(--l, inherit);
+  font-style: var(--li, normal);
+  font-weight: var(--lb, normal);
+}
+
+@media screen and (prefers-color-scheme: dark) {
+  .hf-code span {
+    color: var(--d, inherit);
+    font-style: var(--di, normal);
+    font-weight: var(--db, normal);
+  }
+}
+
+.hf-table {
+  overflow-x: auto;
+}
+
+table {
+  border-collapse: collapse;
+  border-spacing: 0;
+}
+
+th,
+td {
+  padding: 0.4em 0.8em;
+  border: 1px solid var(--hf-border);
+}
+
+th {
+  font-weight: 600;
+  background: var(--hf-subtle);
+}
+
+.hf-doc {
+  counter-reset: hf-figure;
+}
+
+figure {
+  margin-left: 0;
+  margin-right: 0;
+  counter-increment: hf-figure;
+}
+
+figcaption {
+  margin-top: 0.4em;
+  font-size: 0.9em;
+  color: var(--hf-muted);
+  text-align: center;
+}
+
+figcaption::before {
+  content: "Figure " counter(hf-figure) ". ";
+  font-weight: 600;
+}
+
+.hf-text-figure pre {
+  margin-bottom: 0;
+}
+
+.hf-diagram {
+  padding: 0.75em;
+  border-radius: 6px;
+  border: 1px solid var(--hf-border);
+  background: var(--hf-diagram-bg);
+  text-align: center;
+  overflow-x: auto;
+}
+
+.hf-diagram svg,
+.hf-diagram img {
+  max-width: 100%;
+  height: auto;
+}
+
+.hf-missing {
+  padding: 0.5em 0.8em;
+  border: 1px dashed var(--hf-caution);
+  border-radius: 6px;
+  color: var(--hf-caution);
+}
+
+.hf-callout {
+  padding: 0.5em 1em;
+  border-left: 0.25em solid var(--hf-callout, var(--hf-note));
+  border-radius: 0 6px 6px 0;
+  background: var(--hf-subtle);
+}
+
+.hf-callout > :last-child {
+  margin-bottom: 0;
+}
+
+.hf-callout-title {
+  margin-bottom: 0.3em;
+  font-weight: 600;
+  color: var(--hf-callout, var(--hf-note));
+}
+
+.hf-callout-note {
+  --hf-callout: var(--hf-note);
+}
+
+.hf-callout-tip {
+  --hf-callout: var(--hf-tip);
+}
+
+.hf-callout-important {
+  --hf-callout: var(--hf-important);
+}
+
+.hf-callout-warning {
+  --hf-callout: var(--hf-warning);
+}
+
+.hf-callout-caution {
+  --hf-callout: var(--hf-caution);
+}
+
+.hf-fnref {
+  font-size: 0.75em;
+  line-height: 0;
+}
+
+.hf-fnref a {
+  text-decoration: none;
+}
+
+.hf-footnotes {
+  margin-top: 3em;
+  font-size: 0.875em;
+  color: var(--hf-muted);
+}
+
+.hf-footnotes ol {
+  padding-left: 1.5em;
+}
+
+.hf-backref {
+  text-decoration: none;
+}
+
+kbd {
+  padding: 0.1em 0.4em;
+  border: 1px solid var(--hf-border);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  background: var(--hf-subtle);
+}
+
+@media print {
+  :root {
+    color-scheme: light;
+  }
+
+  html {
+    font-size: 11pt;
+    background: #ffffff;
+    color: #000000;
+  }
+
+  .hf-page {
+    max-width: none;
+    padding: 0;
+  }
+
+  .hf-doc + .hf-doc {
+    break-before: page;
+    margin-top: 0;
+    padding-top: 0;
+    border-top: 0;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    break-after: avoid;
+  }
+
+  pre,
+  figure,
+  table,
+  .hf-callout {
+    break-inside: avoid;
+  }
+
+  pre {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    overflow: visible;
+  }
+
+  .hf-table,
+  .hf-diagram {
+    overflow: visible;
+  }
+
+  a {
+    color: inherit;
+  }
+
+  a[href^="http"]::after {
+    content: " (" attr(href) ")";
+    font-size: 0.85em;
+    color: #555555;
+    overflow-wrap: anywhere;
+  }
+
+  @page {
+    size: A4;
+    margin: 2cm;
+  }
+}
