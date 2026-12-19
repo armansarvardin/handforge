@@ -64,6 +64,11 @@ pub enum Command {
     Hint(HintArgs),
     /// Show the whole track by tier, with projected release dates.
     Roadmap(RoadmapArgs),
+    /// Install and check the AI guard files, and run the Claude Code hook.
+    #[command(subcommand)]
+    Guard(GuardCommand),
+    /// Check the installation and the workspace.
+    Doctor,
     /// Tools for curriculum authors.
     #[command(subcommand)]
     Author(AuthorCommand),
@@ -147,6 +152,9 @@ pub enum RepoCommand {
     Status(RepoStatusArgs),
     /// Create a public GitHub repository with `gh` and link it.
     Create(RepoCreateArgs),
+    /// Restore and commit the guard and notice files (`llms.txt`,
+    /// `AGENTS.md`, …) of a challenge repository.
+    Guard(RepoGuardArgs),
 }
 
 #[derive(Debug, Args)]
@@ -182,6 +190,13 @@ pub struct RepoCreateArgs {
     /// Do not ask for confirmation.
     #[arg(long, short = 'y')]
     pub yes: bool,
+}
+
+#[derive(Debug, Args)]
+pub struct RepoGuardArgs {
+    /// Challenge id (default: the current directory's challenge).
+    #[arg(long, value_name = "ID")]
+    pub challenge: Option<String>,
 }
 
 #[derive(Debug, Args)]
@@ -370,6 +385,24 @@ pub struct PauseArgs {
     /// Pause until this date (YYYY-MM-DD, local time zone).
     #[arg(long, value_name = "DATE")]
     pub until: Option<String>,
+}
+
+#[derive(Debug, Subcommand)]
+pub enum GuardCommand {
+    /// Apply the configured guard level to the workspace and commit the files.
+    Install,
+    /// Check the guard files of the workspace and every challenge repository.
+    Status(GuardStatusArgs),
+    /// The Claude Code PreToolUse hook: reads a tool call on stdin and
+    /// denies writes to challenge code.
+    Hook,
+}
+
+#[derive(Debug, Args)]
+pub struct GuardStatusArgs {
+    /// Print machine-readable JSON.
+    #[arg(long)]
+    pub json: bool,
 }
 
 #[derive(Debug, Subcommand)]

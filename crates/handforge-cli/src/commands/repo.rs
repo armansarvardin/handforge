@@ -12,7 +12,9 @@ use handforge_core::progress::RepoLink;
 use handforge_core::repo::{self, RepoUrl};
 use serde_json::json;
 
-use crate::cli::{Global, RepoCommand, RepoCreateArgs, RepoLinkArgs, RepoStatusArgs};
+use crate::cli::{
+    Global, RepoCommand, RepoCreateArgs, RepoGuardArgs, RepoLinkArgs, RepoStatusArgs,
+};
 use crate::exit::{refused, usage};
 use crate::git::Git;
 use crate::marker::{MARKER_FILE, Marker};
@@ -25,7 +27,42 @@ pub fn run(g: &Global, cmd: RepoCommand) -> Result<ExitCode> {
         RepoCommand::Link(a) => link_cmd(g, a),
         RepoCommand::Status(a) => status(g, a),
         RepoCommand::Create(a) => create_cmd(g, a),
+        RepoCommand::Guard(a) => guard_cmd(g, a),
     }
+}
+
+/// `handforge repo guard`: restores the guard and notice files of a started
+/// challenge's repository for the workspace's guard level and commits them.
+fn guard_cmd(g: &Global, a: RepoGuardArgs) -> Result<ExitCode> {
+    let s = Session::open(g)?;
+    let started = s.started_challenge(a.challenge.as_deref())?;
+    let level = s.ws.config.guard;
+    let changes = crate::guard::repo_guard(&started.dir, level)?;
+    let rel = s.ws.rel(&started.dir);
+    for p in &changes.written {
+        println!("restored {p}");
+    }
+    for p in &changes.removed {
+        println!("removed  {p} (not used by level {})", level.as_str());
+    }
+    for p in &changes.kept {
+        println!(
+            "kept     {p} (not used by level {}, but you edited it)",
+            level.as_str()
+        );
+    }
+    if changes.is_empty() {
+        println!(
+            "the guard files of {rel} are up to date (level {})",
+            level.as_str()
+        );
+    } else {
+        println!(
+            "committed the guard files of {rel} (level {}); push to publish them: `git push`",
+            level.as_str()
+        );
+    }
+    Ok(ExitCode::SUCCESS)
 }
 
 /// A repository URL that has passed the public-access check.

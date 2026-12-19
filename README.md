@@ -43,8 +43,11 @@ handforge hint                # stuck? reveal the next hint for your current mil
 git push                      # publish your work
 handforge submit              # evaluate the pushed commit from a clean checkout
 handforge complete            # record completion, the hand-written statement and a retro
+handforge verify --all        # re-evaluate completed work against the installed checks
 handforge notify install      # optional: a systemd timer that announces each weekly release
 ```
+
+Challenge repositories must be public: handforge fetches them anonymously, with no stored credentials. Already have a repository? `handforge repo link <url> [--path <dir>]` links it (SSH URLs are checked as HTTPS), and `handforge repo status --check` shows what is linked. `handforge repo guard` restores the `llms.txt` and agent notices that tell AI agents the code is human-only.
 
 A new challenge unlocks every Monday at 09:00 in your time zone. At most two challenges are active at a time, so missed weeks never pile up. `handforge pause`, `skip` and `next --early` adjust the schedule.
 
@@ -57,8 +60,9 @@ handforge exists so that **a human writes every line of each solution**.
 - In Claude Code, deny rules and a `PreToolUse` hook (`handforge guard hook`) block writes to challenge code.
 - Editor settings turn off inline AI completion in VS Code, Zed and Neovim.
 - When you complete a challenge you state whether the code was written by hand, and stats count hand-written completions separately.
+- `guard = "tutor"` (default), `"strict"` or `"off"` in `handforge.toml` picks the level, and `handforge guard install` applies it. `handforge status` shows the guard state on every run, and `handforge guard status` and `handforge doctor` report missing or edited guard files.
 
-These guardrails are a commitment device, not security. See `docs/guardrails.md`.
+These guardrails are a commitment device, not security. See [`docs/guardrails.md`](docs/guardrails.md).
 
 ## Where the weekly challenges come from
 

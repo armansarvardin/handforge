@@ -3,6 +3,8 @@
 pub mod bench;
 pub mod check;
 pub mod complete;
+pub mod doctor;
+pub mod guard;
 pub mod hint;
 pub mod init;
 pub mod open;

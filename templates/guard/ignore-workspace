@@ -1,0 +1,3 @@
+# handforge strict mode: AI tools must not read challenge code.
+# Installed by handforge (`handforge guard install`); do not edit.
+/challenges/

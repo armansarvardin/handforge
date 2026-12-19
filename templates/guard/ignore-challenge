@@ -1,0 +1,19 @@
+# handforge strict mode: AI tools must not read this repository's code.
+# Installed by handforge (`handforge repo guard`); do not edit.
+/src/
+/tests/
+/benches/
+/examples/
+/crates/
+*.rs
+*.ts
+*.tsx
+*.js
+*.jsx
+*.mjs
+*.cjs
+Cargo.toml
+Cargo.lock
+package.json
+package-lock.json
+tsconfig.json

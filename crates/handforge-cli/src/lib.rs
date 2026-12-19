@@ -53,6 +53,8 @@ pub fn run() -> ExitCode {
         Some(Command::Verify(a)) => commands::submit::verify(&g, a),
         Some(Command::Hint(a)) => commands::hint::run(&g, a),
         Some(Command::Roadmap(a)) => commands::roadmap::run(&g, a),
+        Some(Command::Guard(cmd)) => commands::guard::run(&g, cmd),
+        Some(Command::Doctor) => commands::doctor::run(&g),
         Some(Command::Author(cmd)) => author::run(cmd),
     };
     match result {

@@ -795,4 +795,18 @@ fn notice_missing() {
     assert!(!err.contains("`AGENTS.md`"), "{err}");
     assert!(err.contains("handforge repo guard"), "{err}");
     assert_eq!(evaluations(&s.e)[0]["verdict"], "pass");
+
+    // `repo guard` restores and commits the notice; after a push the
+    // warning is gone.
+    let out = s.run(&["repo", "guard"]);
+    assert!(out.status.success(), "{}", both(&out));
+    assert!(stdout(&out).contains("restored llms.txt"), "{}", both(&out));
+    assert!(s.dir.join("llms.txt").is_file());
+    assert!(s.git(&["status", "--porcelain"]).trim().is_empty());
+    s.push();
+    let out = s.run(&["submit"]);
+    assert!(out.status.success(), "{}", both(&out));
+    assert!(!stderr(&out).contains("human-only"), "{}", both(&out));
+    let out = s.run(&["repo", "guard"]);
+    assert!(stdout(&out).contains("up to date"), "{}", both(&out));
 }
