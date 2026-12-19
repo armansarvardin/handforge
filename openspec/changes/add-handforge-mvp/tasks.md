@@ -71,16 +71,16 @@
 
 ## 8. Submission repositories and evaluation
 
-- [ ] 8.1 Implement the `.handforge-challenge.toml` marker (challenge id, arc, track, repository URL and path) and URL normalization from SSH to anonymous HTTPS. Verify with unit tests, including the SSH-remote-normalized scenario.
-- [ ] 8.2 Implement the anonymous public-access check (`git ls-remote` with `GIT_TERMINAL_PROMPT=0`, `GIT_ASKPASS=/bin/false`, an empty credential helper and an empty `HOME`). Verify against a local smart-HTTP test server in anonymous and 401 modes, covering the private-repository-refused and repository-made-private-later scenarios.
-- [ ] 8.3 Implement `handforge repo link`, `repo status` and `start --repo`, with `repo_linked` events and arc parts sharing a repository. Verify with integration tests for the linking-an-existing-repository and arc-parts-share scenarios.
-- [ ] 8.4 Implement `handforge repo create` and `start --create-repo` through `gh repo create --public` with confirmation, using `submission.owner` and `submission.prefix`. Verify with a fake `gh` on `PATH` for the create-on-start and gh-not-available scenarios.
-- [ ] 8.5 Implement the first part of the `handforge submit` flow: resolve refs to a full SHA, warn about uncommitted changes, refuse commits that aren't on the remote (with an ahead count), and support `--push` and `--ref` for tags. Verify with tests against a local remote for the unpushed-commits, uncommitted-changes and submitting-a-specific-tag scenarios.
-- [ ] 8.6 Implement clean evaluation: a cached bare mirror fetch, a reachability check, `git archive` extraction into a new temporary directory, the build time limit, the dependency policy, and every milestone plus arc regression through the group 7 harness entry point. Verify the build-depends-on-an-untracked-file and build-time-limit scenarios.
-- [ ] 8.7 Implement `evaluation_recorded` events (URL, path, SHA, content version, outcome per milestone, bench results, verdict), verified milestone passes, and the evaluation report with `--json` and exit codes. Verify the partial-pass and report-for-a-passing-submission scenarios with snapshots.
-- [ ] 8.8 Implement the completion gate: `complete` requires a passing evaluation and records the URL and SHA, and `submit` offers completion on a full core pass. Verify the local-checks-pass-but-nothing-evaluated and complete-after-a-passing-submission scenarios.
-- [ ] 8.9 Implement `handforge verify [id|--all]` with `verification_recorded` events (`pass`, `regressed`, `unreachable`) that never revoke completions. Verify the repository-deleted and newer-checks-after-a-content-update scenarios.
-- [ ] 8.10 Implement the check for notice files during evaluation (warnings for a missing `llms.txt` or `AGENTS.md`, suggesting `handforge repo guard`). Verify the notice-missing scenario.
+- [x] 8.1 Implement the `.handforge-challenge.toml` marker (challenge id, arc, track, repository URL and path) and URL normalization from SSH to anonymous HTTPS. Verify with unit tests, including the SSH-remote-normalized scenario.
+- [x] 8.2 Implement the anonymous public-access check (`git ls-remote` with `GIT_TERMINAL_PROMPT=0`, `GIT_ASKPASS=/bin/false`, an empty credential helper and an empty `HOME`). Verify against a local smart-HTTP test server in anonymous and 401 modes, covering the private-repository-refused and repository-made-private-later scenarios.
+- [x] 8.3 Implement `handforge repo link`, `repo status` and `start --repo`, with `repo_linked` events and arc parts sharing a repository. Verify with integration tests for the linking-an-existing-repository and arc-parts-share scenarios.
+- [x] 8.4 Implement `handforge repo create` and `start --create-repo` through `gh repo create --public` with confirmation, using `submission.owner` and `submission.prefix`. Verify with a fake `gh` on `PATH` for the create-on-start and gh-not-available scenarios.
+- [x] 8.5 Implement the first part of the `handforge submit` flow: resolve refs to a full SHA, warn about uncommitted changes, refuse commits that aren't on the remote (with an ahead count), and support `--push` and `--ref` for tags. Verify with tests against a local remote for the unpushed-commits, uncommitted-changes and submitting-a-specific-tag scenarios.
+- [x] 8.6 Implement clean evaluation: a cached bare mirror fetch, a reachability check, `git archive` extraction into a new temporary directory, the build time limit, the dependency policy, and every milestone plus arc regression through the group 7 harness entry point. Verify the build-depends-on-an-untracked-file and build-time-limit scenarios.
+- [x] 8.7 Implement `evaluation_recorded` events (URL, path, SHA, content version, outcome per milestone, bench results, verdict), verified milestone passes, and the evaluation report with `--json` and exit codes. Verify the partial-pass and report-for-a-passing-submission scenarios with snapshots.
+- [x] 8.8 Implement the completion gate: `complete` requires a passing evaluation and records the URL and SHA, and `submit` offers completion on a full core pass. Verify the local-checks-pass-but-nothing-evaluated and complete-after-a-passing-submission scenarios.
+- [x] 8.9 Implement `handforge verify [id|--all]` with `verification_recorded` events (`pass`, `regressed`, `unreachable`) that never revoke completions. Verify the repository-deleted and newer-checks-after-a-content-update scenarios.
+- [x] 8.10 Implement the check for notice files during evaluation (warnings for a missing `llms.txt` or `AGENTS.md`, suggesting `handforge repo guard`). Verify the notice-missing scenario.
 
 ## 9. AI guardrails
 
@@ -95,7 +95,7 @@
 
 - [ ] 10.1 Implement the status dashboard (the default command and `status [--json]`): active challenges with local and verified milestones, the linked repository and latest evaluation, the release time or held reason, quiz items due, streak, guard state, and the buffer, guard, no-repository and refresh-docs warnings. Verify with snapshot tests for the typical-week, no-repository-linked, buffer-running-low and track-complete scenarios.
 - [ ] 10.2 Implement `handforge stats [--json]`, including counts of verifiable and unverifiable completions. Verify the on-time-rate and streak scenarios end to end with `HANDFORGE_NOW`.
-- [ ] 10.3 Implement creating the retrospective journal on completion: a template, opening `$EDITOR`, `--no-retro`, and never overwriting an existing file. Verify the retro-created and existing-retro-kept scenarios.
+- [x] 10.3 Implement creating the retrospective journal on completion: a template, opening `$EDITOR`, `--no-retro`, and never overwriting an existing file. Verify the retro-created and existing-retro-kept scenarios.
 - [ ] 10.4 Implement `handforge quiz`: pick the questions that are due, reveal answers, record grades, and show when the next question is due. Verify with integration tests for the remembered, forgotten and nothing-due scenarios.
 - [ ] 10.5 Implement `handforge export --json` with `schema_version`, linked repositories and evaluated commit SHAs. Verify the export scenario and add a JSON schema snapshot test.
 

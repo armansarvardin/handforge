@@ -155,7 +155,7 @@ fn arc_part_failures_are_grouped_under_the_earlier_challenge() {
     assert_eq!(arcs.len(), 2);
     assert_eq!(arcs[0].0, "redis-protocol");
     assert!(!arcs[0].1.passed);
-    assert_eq!(report.verdict(), Verdict::Partial);
+    assert_eq!(report.verdict(), Verdict::Incomplete);
 }
 
 #[test]

@@ -328,7 +328,7 @@ impl CheckReport {
                 if !core.is_empty() && core.iter().all(|m| m.passed) {
                     Verdict::Pass
                 } else {
-                    Verdict::Partial
+                    Verdict::Incomplete
                 }
             }
         }

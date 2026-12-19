@@ -2,6 +2,7 @@
 //! `HANDFORGE_NOW` pinned per command.
 #![allow(dead_code)]
 
+pub mod githttp;
 pub mod http;
 
 use std::fs;
@@ -216,6 +217,7 @@ impl Env {
             .env("HOME", &self.home)
             .env("GIT_CONFIG_GLOBAL", self.home.join(".gitconfig"))
             .env("GIT_CONFIG_NOSYSTEM", "1")
+            .env("GIT_TERMINAL_PROMPT", "0")
             .output()
             .unwrap();
         assert!(

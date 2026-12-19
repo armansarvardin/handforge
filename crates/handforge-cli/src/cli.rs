@@ -47,10 +47,19 @@ pub enum Command {
     Update(UpdateArgs),
     /// Read a challenge's brief, guide or review.
     Open(OpenArgs),
+    /// Link, create or inspect a challenge's public solution repository.
+    #[command(subcommand)]
+    Repo(RepoCommand),
     /// Build your working tree and run the milestone checks.
     Check(CheckArgs),
     /// Run the challenge's benchmarks against your working tree.
     Bench(BenchArgs),
+    /// Evaluate a pushed commit of the public repository from a clean checkout.
+    Submit(SubmitArgs),
+    /// Record a completion from the latest passing evaluation.
+    Complete(CompleteArgs),
+    /// Re-evaluate completed challenges at their recorded commits.
+    Verify(VerifyArgs),
     /// Reveal the next hint for a milestone, after you confirm.
     Hint(HintArgs),
     /// Show the whole track by tier, with projected release dates.
@@ -116,6 +125,63 @@ pub struct StartArgs {
     /// Replace only the handforge-managed files in `docs/` of a started challenge.
     #[arg(long)]
     pub refresh_docs: bool,
+    /// Link this existing public repository.
+    #[arg(long, value_name = "URL", conflicts_with = "create_repo")]
+    pub repo: Option<String>,
+    /// The challenge's directory inside the `--repo` repository.
+    #[arg(long, value_name = "DIR", requires = "repo")]
+    pub path: Option<String>,
+    /// Create a public GitHub repository with `gh` and link it.
+    #[arg(long)]
+    pub create_repo: bool,
+    /// Do not ask for confirmation.
+    #[arg(long, short = 'y')]
+    pub yes: bool,
+}
+
+#[derive(Debug, Subcommand)]
+pub enum RepoCommand {
+    /// Link an existing public repository to the current challenge.
+    Link(RepoLinkArgs),
+    /// Show the linked repositories.
+    Status(RepoStatusArgs),
+    /// Create a public GitHub repository with `gh` and link it.
+    Create(RepoCreateArgs),
+}
+
+#[derive(Debug, Args)]
+pub struct RepoLinkArgs {
+    /// Repository URL (HTTPS or SSH; SSH is converted to HTTPS).
+    pub url: String,
+    /// The challenge's directory inside the repository (default: its root).
+    #[arg(long, value_name = "DIR")]
+    pub path: Option<String>,
+    /// Challenge id (default: the current directory's challenge).
+    #[arg(long, value_name = "ID")]
+    pub challenge: Option<String>,
+}
+
+#[derive(Debug, Args)]
+pub struct RepoStatusArgs {
+    /// Challenge id (default: the current directory's challenge, else all).
+    #[arg(long, value_name = "ID")]
+    pub challenge: Option<String>,
+    /// Also check that each repository can be fetched anonymously.
+    #[arg(long)]
+    pub check: bool,
+    /// Print machine-readable JSON.
+    #[arg(long)]
+    pub json: bool,
+}
+
+#[derive(Debug, Args)]
+pub struct RepoCreateArgs {
+    /// Challenge id (default: the current directory's challenge).
+    #[arg(long, value_name = "ID")]
+    pub challenge: Option<String>,
+    /// Do not ask for confirmation.
+    #[arg(long, short = 'y')]
+    pub yes: bool,
 }
 
 #[derive(Debug, Args)]
@@ -247,6 +313,46 @@ pub struct BenchArgs {
     /// Print the results as JSON.
     #[arg(long)]
     pub json: bool,
+}
+
+#[derive(Debug, Args)]
+pub struct SubmitArgs {
+    /// Challenge id (default: the current directory's challenge).
+    pub id: Option<String>,
+    /// The commit, branch or tag to evaluate (default: HEAD).
+    #[arg(long = "ref", value_name = "REF")]
+    pub r#ref: Option<String>,
+    /// Push the current branch (and the `--ref` tag) to origin first.
+    #[arg(long)]
+    pub push: bool,
+    /// Print the evaluation as JSON.
+    #[arg(long)]
+    pub json: bool,
+}
+
+#[derive(Debug, Args)]
+pub struct CompleteArgs {
+    /// Challenge id (default: the current directory's challenge, else the oldest active one).
+    pub id: Option<String>,
+    /// Your AI use: none, explanations-only or generated-code.
+    #[arg(long, value_name = "USE")]
+    pub ai_use: Option<String>,
+    /// Confirm that you wrote every line of the solution by hand.
+    #[arg(long)]
+    pub hand_written: bool,
+    /// Do not open the retrospective in your editor.
+    #[arg(long)]
+    pub no_retro: bool,
+}
+
+#[derive(Debug, Args)]
+pub struct VerifyArgs {
+    /// A completed challenge.
+    #[arg(conflicts_with = "all")]
+    pub id: Option<String>,
+    /// Every completed challenge.
+    #[arg(long)]
+    pub all: bool,
 }
 
 #[derive(Debug, Args)]

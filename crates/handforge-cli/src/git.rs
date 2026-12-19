@@ -63,6 +63,67 @@ impl Git {
         Self::run(dir, &["commit", "-q", "--no-verify", "-m", message]).map(drop)
     }
 
+    /// The URL of a remote, if it exists.
+    pub fn remote_url(dir: &Path, name: &str) -> Option<String> {
+        Self::run(dir, &["remote", "get-url", name])
+            .ok()
+            .map(|s| s.trim().to_string())
+            .filter(|s| !s.is_empty())
+    }
+
+    pub fn add_remote(dir: &Path, name: &str, url: &str) -> Result<(), PortError> {
+        Self::run(dir, &["remote", "add", name, url]).map(drop)
+    }
+
+    /// Resolves a ref to a full commit SHA.
+    pub fn resolve_commit(dir: &Path, rev: &str) -> Option<String> {
+        Self::run(
+            dir,
+            &["rev-parse", "--verify", "-q", &format!("{rev}^{{commit}}")],
+        )
+        .ok()
+        .map(|s| s.trim().to_string())
+        .filter(|s| s.len() >= 40)
+    }
+
+    /// True if `rev` names a tag.
+    pub fn is_tag(dir: &Path, rev: &str) -> bool {
+        Self::run(
+            dir,
+            &["rev-parse", "--verify", "-q", &format!("refs/tags/{rev}")],
+        )
+        .is_ok()
+    }
+
+    /// `git status --porcelain` output (empty when the tree is clean).
+    pub fn porcelain(dir: &Path) -> String {
+        Self::run(dir, &["status", "--porcelain"]).unwrap_or_default()
+    }
+
+    /// Commits reachable from `sha` but from no remote-tracking ref.
+    pub fn count_unpushed(dir: &Path, sha: &str) -> u32 {
+        Self::run(dir, &["rev-list", "--count", sha, "--not", "--remotes"])
+            .ok()
+            .and_then(|s| s.trim().parse().ok())
+            .unwrap_or(0)
+    }
+
+    /// Runs `git push <args>` with the learner's own git setup, showing
+    /// git's output.
+    pub fn push(dir: &Path, args: &[&str]) -> Result<(), PortError> {
+        let status = Command::new("git")
+            .arg("push")
+            .args(args)
+            .current_dir(dir)
+            .status()
+            .map_err(|e| PortError(format!("cannot run git: {e}")))?;
+        if status.success() {
+            Ok(())
+        } else {
+            Err(PortError(format!("`git push {}` failed", args.join(" "))))
+        }
+    }
+
     /// The commit subjects on HEAD, newest first.
     pub fn log_subjects(dir: &Path) -> Result<Vec<String>, PortError> {
         Ok(Self::run(dir, &["log", "--format=%s"])?

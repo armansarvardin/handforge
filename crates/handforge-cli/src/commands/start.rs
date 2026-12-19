@@ -127,6 +127,11 @@ pub fn run(g: &Global, a: StartArgs) -> Result<ExitCode> {
     };
 
     Git::preflight(&s.ws.root).map_err(|e| usage(e.0))?;
+    // Check `--repo` before creating anything, so a refusal leaves no trace.
+    let checked = match &a.repo {
+        Some(url) => Some(super::repo::check_public(url, a.path.as_deref())?),
+        None => None,
+    };
     let level = s.ws.config.guard;
     let track = s.ws.config.track.clone();
     let ch = s.content.get(&id).expect("checked above");
@@ -143,6 +148,8 @@ pub fn run(g: &Global, a: StartArgs) -> Result<ExitCode> {
             language: language.clone(),
             arc: arc.as_ref().map(|a| a.id.clone()),
             parts: vec![],
+            repo: None,
+            path: None,
         });
         marker.challenge = id.clone();
         if !marker.parts.contains(&id) {
@@ -201,9 +208,12 @@ pub fn run(g: &Global, a: StartArgs) -> Result<ExitCode> {
     println!("started {title} (`{id}`) in {language}: {message}");
     println!("read the brief and guide with `handforge open`, then write the code by hand");
     if cp.repo.is_none() {
-        println!(
-            "no public repository is linked yet: `handforge submit` needs one. Link an existing repository with `handforge repo link <url>`, or create one with `handforge repo create`"
-        );
+        let started = crate::session::StartedChallenge {
+            id: id.clone(),
+            dir: dir.clone(),
+            language: language.clone(),
+        };
+        super::repo::after_start(&mut s, &started, checked.as_ref(), a.create_repo, a.yes)?;
     }
     Ok(ExitCode::SUCCESS)
 }
@@ -378,6 +388,8 @@ fn scaffold(
         language: language.to_string(),
         arc: arc.map(|a| a.id.clone()),
         parts: arc.map(|_| vec![id.clone()]).unwrap_or_default(),
+        repo: None,
+        path: None,
     };
     fs::write(dir.join(MARKER_FILE), marker.to_toml())?;
     for (rel, text) in guard::challenge_files(level, id, title) {

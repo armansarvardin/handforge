@@ -104,7 +104,8 @@ pub enum Verdict {
     /// Every core milestone passed.
     Pass,
     /// The build succeeded but at least one core milestone failed.
-    Partial,
+    #[serde(alias = "partial")]
+    Incomplete,
     /// The build failed or timed out.
     BuildFailed,
     /// The dependency policy was violated.
@@ -115,7 +116,7 @@ impl Verdict {
     pub fn as_str(self) -> &'static str {
         match self {
             Verdict::Pass => "pass",
-            Verdict::Partial => "partial",
+            Verdict::Incomplete => "incomplete",
             Verdict::BuildFailed => "build_failed",
             Verdict::PolicyViolation => "policy_violation",
         }

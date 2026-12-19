@@ -34,6 +34,13 @@ pub fn run(g: &Global, a: StatusArgs) -> Result<ExitCode> {
                     "dir": c.started.as_ref().map(|st| st.dir.clone()),
                     "language": c.started.as_ref().map(|st| st.language.clone()),
                     "local_passes": c.local_passes,
+                    "verified_passes": c.verified_passes,
+                    "repo": c.repo.as_ref().map(|r| json!({"url": r.url, "path": r.path.clone().unwrap_or_else(|| ".".into())})),
+                    "latest_evaluation": c.evaluations.last().map(|e| json!({
+                        "at": e.at.to_string(),
+                        "commit": e.commit,
+                        "verdict": e.verdict.as_str(),
+                    })),
                     "docs_outdated": match (&c.started, s.content.get(&c.id)) {
                         (Some(st), Some(ch)) => super::start::docs_outdated(ch, &s.ws.root.join(&st.dir)),
                         _ => false,
@@ -85,9 +92,10 @@ pub fn run(g: &Global, a: StatusArgs) -> Result<ExitCode> {
         });
         let state = match &c.started {
             Some(st) => format!(
-                "{} · {}/{core} core milestones passed locally",
+                "{} · {}/{core} core milestones passed locally, {} verified",
                 st.dir,
-                c.local_passes.len()
+                c.local_passes.len(),
+                c.verified_passes.len()
             ),
             None => format!("not started → `handforge start {}`", c.id),
         };

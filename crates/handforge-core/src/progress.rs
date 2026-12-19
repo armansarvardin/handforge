@@ -713,7 +713,7 @@ mod tests {
                         cases_total: 3,
                     }],
                     bench: vec![],
-                    verdict: Verdict::Partial,
+                    verdict: Verdict::Incomplete,
                 },
             ],
         );
@@ -726,7 +726,7 @@ mod tests {
             c.repo.as_ref().unwrap().url,
             "https://github.com/me/handforge-c1.git"
         );
-        assert_eq!(c.latest_evaluation().unwrap().verdict, Verdict::Partial);
+        assert_eq!(c.latest_evaluation().unwrap().verdict, Verdict::Incomplete);
         assert!(c.passing_evaluation().is_none());
         assert_eq!(c.numbered_slug(), "01-c1");
         assert_eq!(p.by_dir("challenges/01-c1").unwrap().id, "c1");

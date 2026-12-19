@@ -18,6 +18,12 @@ pub struct Marker {
     /// Every challenge (arc part) that lives in this repository, in order.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub parts: Vec<String>,
+    /// The linked public repository (anonymous HTTPS URL).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub repo: Option<String>,
+    /// The challenge's directory inside that repository, when not its root.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub path: Option<String>,
 }
 
 impl Marker {

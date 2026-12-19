@@ -137,6 +137,18 @@ fn scp_like(raw: &str) -> Option<String> {
     Some(format!("{host}/{}", right.trim_start_matches('/')))
 }
 
+/// Whether two repository URLs name the same repository once normalized:
+/// a trailing `.git` or `/` makes no difference (`gh repo create` prints the
+/// URL without `.git` but sets `origin` with it).
+pub fn same_repo(a: &str, b: &str) -> bool {
+    fn key(u: &str) -> Option<String> {
+        let n = normalize(u).ok()?.url;
+        let n = n.trim_end_matches('/');
+        Some(n.strip_suffix(".git").unwrap_or(n).to_string())
+    }
+    matches!((key(a), key(b)), (Some(x), Some(y)) if x == y)
+}
+
 /// Validates the path of a challenge inside a repository (`--path`): a
 /// relative path without `..`. `.` and the empty string mean the root, which
 /// is returned as `None`.
@@ -219,6 +231,23 @@ mod tests {
             url("https://github.com/a/b?tab=readme#x"),
             "https://github.com/a/b"
         );
+    }
+
+    #[test]
+    fn same_repo_ignores_the_git_suffix() {
+        assert!(same_repo(
+            "git@github.com:alice/kv.git",
+            "https://github.com/alice/kv"
+        ));
+        assert!(same_repo(
+            "https://GitHub.com/alice/kv/",
+            "https://github.com/alice/kv.git"
+        ));
+        assert!(!same_repo(
+            "https://github.com/alice/kv",
+            "https://github.com/alice/kv2"
+        ));
+        assert!(!same_repo("not a url", "not a url"));
     }
 
     #[test]

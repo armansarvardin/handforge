@@ -17,6 +17,7 @@ pub mod ids;
 pub mod marker;
 pub mod prompt;
 pub mod releases;
+pub mod remote;
 pub mod session;
 pub mod store;
 pub mod workspace;
@@ -44,8 +45,12 @@ pub fn run() -> ExitCode {
         Some(Command::Resume) => commands::schedule::resume(&g),
         Some(Command::Update(a)) => commands::update::run(&g, a),
         Some(Command::Open(a)) => commands::open::run(&g, a),
+        Some(Command::Repo(c)) => commands::repo::run(&g, c),
         Some(Command::Check(a)) => commands::check::run(&g, a),
         Some(Command::Bench(a)) => commands::bench::run(&g, a),
+        Some(Command::Submit(a)) => commands::submit::run(&g, a),
+        Some(Command::Complete(a)) => commands::complete::run(&g, a),
+        Some(Command::Verify(a)) => commands::submit::verify(&g, a),
         Some(Command::Hint(a)) => commands::hint::run(&g, a),
         Some(Command::Roadmap(a)) => commands::roadmap::run(&g, a),
         Some(Command::Author(cmd)) => author::run(cmd),
