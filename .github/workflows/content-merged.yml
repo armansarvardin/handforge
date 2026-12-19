@@ -6,11 +6,16 @@ name: content-merged
 #    bot token, so content.yml publishes the release,
 # 3. close a revision's issue with a spoiler-free comment,
 # 4. start the next authoring run while the pipeline is behind its target.
-# Nothing from the pull request runs here.
+#
+# It runs on pushes to main and finds the merged pull request from the
+# "(#N)" that publish.sh puts in the squash subject; GitHub blocks
+# `pull_request_target` in public repositories by default since December
+# 2026. Auto-merge was enabled with the bot token, so the merge's push
+# starts workflows. Nothing from a pull request runs here.
 
 on:
-  pull_request_target:
-    types: [closed]
+  push:
+    branches: [main]
 
 permissions:
   contents: read
@@ -20,23 +25,56 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  find:
+    runs-on: ubuntu-24.04
+    permissions:
+      pull-requests: read
+    outputs:
+      pr: ${{ steps.pr.outputs.pr }}
+      branch: ${{ steps.pr.outputs.branch }}
+    steps:
+      - id: pr
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MESSAGE: ${{ github.event.head_commit.message }}
+        run: |
+          subject="${MESSAGE%%$'\n'*}"
+          if ! [[ "$subject" =~ \(#([0-9]+)\)$ ]]; then
+            echo "not a pull request merge"; exit 0
+          fi
+          n="${BASH_REMATCH[1]}"
+          # The merge can take a moment to show on the pull request.
+          for _ in 1 2 3 4 5 6; do
+            gh api "repos/$GITHUB_REPOSITORY/pulls/$n" > "$RUNNER_TEMP/pr.json" || exit 0
+            [ "$(jq -r .merge_commit_sha "$RUNNER_TEMP/pr.json")" = "$GITHUB_SHA" ] && break
+            sleep 10
+          done
+          if ! jq -e --arg sha "$GITHUB_SHA" --arg repo "$GITHUB_REPOSITORY" '
+                .merged and .merge_commit_sha == $sha
+                and ([.labels[].name] | index("content-pipeline"))
+                and .head.repo.full_name == $repo
+                and (.head.ref | startswith("content/"))' "$RUNNER_TEMP/pr.json" > /dev/null; then
+            echo "#$n is not a merged content pipeline pull request"; exit 0
+          fi
+          echo "pr=$n" >> "$GITHUB_OUTPUT"
+          echo "branch=$(jq -r .head.ref "$RUNNER_TEMP/pr.json")" >> "$GITHUB_OUTPUT"
+          echo "content pipeline pull request #$n ($(jq -r .head.ref "$RUNNER_TEMP/pr.json")) merged as $GITHUB_SHA"
+
   release:
-    if: >-
-      github.event.pull_request.merged == true
-      && contains(github.event.pull_request.labels.*.name, 'content-pipeline')
+    needs: find
+    if: needs.find.outputs.pr != ''
     runs-on: ubuntu-24.04
     permissions:
       contents: read
       issues: write
       actions: write
     env:
-      BRANCH: ${{ github.event.pull_request.head.ref }}
-      PR: ${{ github.event.pull_request.number }}
-      MERGE_SHA: ${{ github.event.pull_request.merge_commit_sha }}
+      BRANCH: ${{ needs.find.outputs.branch }}
+      PR: ${{ needs.find.outputs.pr }}
+      MERGE_SHA: ${{ github.sha }}
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.repository.default_branch }}
           fetch-depth: 0
           persist-credentials: false
       - name: Check the secrets
@@ -90,7 +128,7 @@ jobs:
           echo "tag=$next" >> "$GITHUB_OUTPUT"
           echo "pushed $next at $MERGE_SHA; content.yml publishes it"
       - name: Close the revision's issue
-        if: contains(github.event.pull_request.head.ref, '-fix-')
+        if: contains(needs.find.outputs.branch, '-fix-')
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ steps.tag.outputs.tag }}

@@ -8,63 +8,83 @@ name: content-gates
 # which branch protection requires. Other pull requests get a passing
 # `content-gates` status right away.
 #
-# pull_request_target runs this file from main, so a pull request can't
-# change its own gates. handforge is built from main, never from the pull
+# It runs on `workflow_run` after `ci` finishes for a pull request, so this
+# file always comes from main and a pull request can't change its own gates
+# (GitHub blocks `pull_request_target` in public repositories by default
+# since December 2026). handforge is built from main, never from the pull
 # request; the pull request is only read, linted and checked as data, and
-# its checks run against the reference solution and its starter.
+# its checks run against the reference solution and its starter. `ci`
+# re-runs on label changes, so labeling a pull request re-runs the gates.
 
 on:
-  pull_request_target:
-    types: [opened, synchronize, reopened, labeled, unlabeled, ready_for_review, converted_to_draft]
+  workflow_run:
+    workflows: [ci]
+    types: [completed]
 
 permissions:
   contents: read
 
 concurrency:
-  group: content-gates-${{ github.event.pull_request.number }}
+  group: content-gates-${{ github.event.workflow_run.head_branch }}
   cancel-in-progress: true
 
 env:
   CARGO_TERM_COLOR: always
-  HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-  HEAD_REF: ${{ github.event.pull_request.head.ref }}
+  HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
 
 jobs:
   classify:
+    # A cancelled ci run was superseded by a newer one, which starts its own
+    # content-gates run.
+    if: >-
+      github.event.workflow_run.event == 'pull_request'
+      && github.event.workflow_run.conclusion != 'cancelled'
     runs-on: ubuntu-24.04
     permissions:
       statuses: write
+      pull-requests: read
     outputs:
       content: ${{ steps.c.outputs.content }}
       challenge: ${{ steps.c.outputs.challenge }}
+      pr: ${{ steps.c.outputs.pr }}
+      head_ref: ${{ steps.c.outputs.head_ref }}
     steps:
       - id: c
         env:
           GH_TOKEN: ${{ github.token }}
-          LABELED: ${{ contains(github.event.pull_request.labels.*.name, 'content-pipeline') }}
-          SAME_REPO: ${{ github.event.pull_request.head.repo.full_name == github.repository }}
-          DRAFT: ${{ github.event.pull_request.draft }}
+          PR: ${{ github.event.workflow_run.pull_requests[0].number }}
         run: |
           status() { gh api "repos/$GITHUB_REPOSITORY/statuses/$HEAD_SHA" -f state="$1" -f context=content-gates -f description="$2" -f target_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" > /dev/null; }
-          if [ "$LABELED" != true ]; then
-            status success "not a content pipeline pull request"
+          not_content() { status success "not a content pipeline pull request"; echo "content=false" >> "$GITHUB_OUTPUT"; exit 0; }
+          # Pull requests from forks carry no pull request here; they are
+          # never content pipeline pull requests.
+          [ -n "$PR" ] || not_content
+          gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" > "$RUNNER_TEMP/pr.json"
+          head_ref="$(jq -r .head.ref "$RUNNER_TEMP/pr.json")"
+          if [ "$(jq -r .head.sha "$RUNNER_TEMP/pr.json")" != "$HEAD_SHA" ]; then
+            echo "::notice::pull request #$PR has moved on from $HEAD_SHA; a newer run checks it"
             echo "content=false" >> "$GITHUB_OUTPUT"; exit 0
           fi
-          if [ "$SAME_REPO" != true ]; then
+          jq -e '[.labels[].name] | index("content-pipeline")' "$RUNNER_TEMP/pr.json" > /dev/null || not_content
+          if [ "$(jq -r .head.repo.full_name "$RUNNER_TEMP/pr.json")" != "$GITHUB_REPOSITORY" ]; then
             status failure "content pipeline pull requests must come from this repository"
             echo "content=false" >> "$GITHUB_OUTPUT"; exit 0
           fi
-          if [ "$DRAFT" = true ]; then
+          if [ "$(jq -r .draft "$RUNNER_TEMP/pr.json")" = true ]; then
             status pending "draft: the gates run when it is marked ready"
             echo "content=false" >> "$GITHUB_OUTPUT"; exit 0
           fi
           status pending "running the gates"
           id=""
-          case "$HEAD_REF" in
-            content/*) b="${HEAD_REF#content/}"; id="${b%-fix-*}" ;;
+          case "$head_ref" in
+            content/*) b="${head_ref#content/}"; id="${b%-fix-*}" ;;
           esac
-          echo "content=true" >> "$GITHUB_OUTPUT"
-          echo "challenge=$id" >> "$GITHUB_OUTPUT"
+          {
+            echo "content=true"
+            echo "challenge=$id"
+            echo "pr=$PR"
+            echo "head_ref=$head_ref"
+          } >> "$GITHUB_OUTPUT"
 
   build:
     # Builds handforge from main. No pull request content is touched here,
@@ -111,7 +131,7 @@ jobs:
       - name: Check out the pull request
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.pull_request.head.sha }}
+          ref: ${{ github.event.workflow_run.head_sha }}
           path: pr
           fetch-depth: 0
           persist-credentials: false
@@ -122,7 +142,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: ${{ github.repository_owner }}/handforge-reference
-          ref: ${{ github.event.pull_request.head.ref }}
+          ref: ${{ needs.classify.outputs.head_ref }}
           ssh-key: ${{ secrets.REFERENCE_DEPLOY_KEY }}
           path: handforge-reference
           persist-credentials: false
@@ -180,7 +200,7 @@ jobs:
       - name: Check out the pull request
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.pull_request.head.sha }}
+          ref: ${{ github.event.workflow_run.head_sha }}
           path: pr
           fetch-depth: 0
           persist-credentials: false
@@ -251,7 +271,7 @@ jobs:
       - name: Write the gate table and the status
         env:
           GH_TOKEN: ${{ github.token }}
-          PR: ${{ github.event.pull_request.number }}
+          PR: ${{ needs.classify.outputs.pr }}
           GATE: ${{ needs.gates.outputs.gate }}
           GATE_PASSED: ${{ needs.gates.outputs.passed }}
           REVIEW: ${{ needs.review.outputs.review }}

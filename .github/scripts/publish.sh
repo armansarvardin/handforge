@@ -90,7 +90,8 @@ publish_one() { # ID
       gh pr create --head "$branch" --base main --title "$pr_title" --body "$body" --label content-pipeline > /dev/null
       pr="$(gh pr list --head "$branch" --state open --json number --jq '.[0].number')"
     fi
-    if ! gh pr merge "$pr" --auto --squash > /dev/null; then
+    # content-merged.yml finds the pull request from the "(#N)" in this subject.
+    if ! gh pr merge "$pr" --auto --squash --subject "$pr_title (#$pr)" > /dev/null; then
       log "auto-merge could not be enabled for #$pr; allow auto-merge and protect main (docs/content-pipeline.md)"
       gh pr edit "$pr" --add-label needs-maintainer > /dev/null
     fi

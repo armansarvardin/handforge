@@ -71,7 +71,7 @@ The pipeline needs the following. Create them yourself, because they are credent
    ```sh
    gh secret set ANTHROPIC_API_KEY -R <owner>/handforge
    ```
-3. **A bot token**, `CONTENT_BOT_TOKEN`: a fine-grained personal access token (or a GitHub App token) for this repository only, with *Contents*, *Pull requests* and *Issues* read and write. Events created with the default `GITHUB_TOKEN` don't start other workflows, so the pipeline's pull requests and tags need this token to start `content-gates` and `content.yml`.
+3. **A bot token**, `CONTENT_BOT_TOKEN`: a fine-grained personal access token (or a GitHub App token) for this repository only, with *Contents*, *Pull requests* and *Issues* read and write. Events created with the default `GITHUB_TOKEN` don't start other workflows, so the pipeline's pull requests, its auto-merges and its tags need this token to start `ci` (and with it `content-gates`), `content-merged` and `content.yml`.
    ```sh
    gh secret set CONTENT_BOT_TOKEN -R <owner>/handforge
    ```
@@ -111,7 +111,7 @@ None of these show challenge text. Pull request titles are `content: author <id>
 ## Safety
 
 - **Spoilers.** Agent transcripts, gate details and review findings stay in a private directory on the runner and are never printed or uploaded. Gate and review results leave their jobs only as names, statuses, one-line summaries and counts.
-- **Two separate checks.** `content-author` runs the gates and the review in its loop, to give the agent feedback. The acceptance check is `content-gates`: a separate workflow run from `main` (`pull_request_target`), with handforge built from `main` in a job that never touches pull request content. The agent's own claims don't count as gate results.
+- **Two separate checks.** `content-author` runs the gates and the review in its loop, to give the agent feedback. The acceptance check is `content-gates`: a separate workflow that starts when `ci` finishes on the pull request (`workflow_run`), so its file always comes from `main` and a pull request can't change its own gates. handforge is built from `main` in a job that never touches pull request content. The agent's own claims don't count as gate results.
 - **Secrets per job.** The Claude credential is only in the steps that run Claude. The bot token and the reference write key are only in the publish and post-merge steps, never while the agent runs. The read-only reference key is used only to check out. Jobs that build pull request content (starters, references) hold no write token and don't save build caches.
 - **Agent permissions.** Claude Code runs with `--permission-mode dontAsk` and an allowlist:
   - It may edit only the challenge directory, `topics.toml` and the challenge's directory in the reference checkout.
@@ -140,6 +140,6 @@ The action's automation mode has the same effect with less control. The flags we
 - [Authentication](https://code.claude.com/docs/en/authentication.md): `ANTHROPIC_API_KEY` and `CLAUDE_CODE_OAUTH_TOKEN`
 - [Model configuration](https://code.claude.com/docs/en/model-config.md): models and effort levels
 - [GitHub Actions](https://code.claude.com/docs/en/github-actions.md) and the [action](https://github.com/anthropics/claude-code-action)
-- [Events that trigger workflows](https://docs.github.com/en/actions/writing-workflows/choosing-when-your-workflow-runs/events-that-trigger-workflows): `pull_request_target`, and why `GITHUB_TOKEN` events start no workflows
+- [Events that trigger workflows](https://docs.github.com/en/actions/writing-workflows/choosing-when-your-workflow-runs/events-that-trigger-workflows): `workflow_run`, and why `GITHUB_TOKEN` events start no workflows
 
 The Claude Code version is pinned in `.github/actions/pipeline-tools/action.yml`. Raise it deliberately.
