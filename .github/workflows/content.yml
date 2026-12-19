@@ -103,7 +103,10 @@ jobs:
       - name: Validate the oracles of ready challenges
         run: |
           if [ "${{ steps.key.outputs.present }}" = true ]; then
-            export HANDFORGE_REFERENCE="$GITHUB_WORKSPACE/.handforge-reference"
+            # Outside this checkout: inside it, cargo takes a reference crate
+            # for a member of handforge's own workspace and refuses to build.
+            mv .handforge-reference "$RUNNER_TEMP/handforge-reference"
+            export HANDFORGE_REFERENCE="$RUNNER_TEMP/handforge-reference"
           else
             echo "::notice::REFERENCE_DEPLOY_KEY is not set; challenges with a reference oracle will fail"
             export HANDFORGE_REFERENCE="$RUNNER_TEMP/no-reference"
@@ -111,7 +114,7 @@ jobs:
           handforge author oracle --ready --track curriculum/systems
       - name: Remove the reference checkout
         if: always()
-        run: rm -rf .handforge-reference
+        run: rm -rf .handforge-reference "$RUNNER_TEMP/handforge-reference"
 
       - name: Render the PDFs
         run: handforge author render curriculum/systems
