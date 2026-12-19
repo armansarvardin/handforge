@@ -1,0 +1,78 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/armansarvardin/handforge/blob/main/docs/review-verdict.schema.json",
+  "title": "handforge challenge review verdict",
+  "description": "The JSON verdict the independent review writes after grading a challenge against docs/authoring-rubric.md. `handforge author verify-review` checks a verdict against this schema and the consistency rules in the rubric.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "challenge", "verdict", "scores", "issues"],
+  "properties": {
+    "schema": { "const": 1 },
+    "challenge": {
+      "description": "The challenge id.",
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+    },
+    "verdict": { "enum": ["pass", "fail"] },
+    "scores": {
+      "description": "One score from 1 to 5 per rubric criterion.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "correctness",
+        "clarity",
+        "difficulty_fit",
+        "production_examples",
+        "no_hidden_solution",
+        "hint_progression",
+        "examples_match_checks"
+      ],
+      "properties": {
+        "correctness": { "$ref": "#/$defs/score" },
+        "clarity": { "$ref": "#/$defs/score" },
+        "difficulty_fit": { "$ref": "#/$defs/score" },
+        "production_examples": { "$ref": "#/$defs/score" },
+        "no_hidden_solution": { "$ref": "#/$defs/score" },
+        "hint_progression": { "$ref": "#/$defs/score" },
+        "examples_match_checks": { "$ref": "#/$defs/score" }
+      }
+    },
+    "issues": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["criterion", "severity", "file", "description"],
+        "properties": {
+          "criterion": {
+            "enum": [
+              "correctness",
+              "clarity",
+              "difficulty_fit",
+              "production_examples",
+              "no_hidden_solution",
+              "hint_progression",
+              "examples_match_checks"
+            ]
+          },
+          "severity": { "enum": ["blocker", "major", "minor"] },
+          "file": {
+            "description": "A path relative to the challenge directory, such as guide.md or checks/m2.toml.",
+            "type": "string",
+            "minLength": 1
+          },
+          "line": { "type": "integer", "minimum": 1 },
+          "description": { "type": "string", "minLength": 1 },
+          "suggestion": { "type": "string" }
+        }
+      }
+    },
+    "summary": {
+      "description": "Optional overall remarks for the authoring agent.",
+      "type": "string"
+    }
+  },
+  "$defs": {
+    "score": { "type": "integer", "minimum": 1, "maximum": 5 }
+  }
+}

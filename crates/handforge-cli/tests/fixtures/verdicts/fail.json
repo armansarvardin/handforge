@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "challenge": "toy-kv",
+  "verdict": "fail",
+  "scores": {
+    "correctness": 2,
+    "clarity": 4,
+    "difficulty_fit": 4,
+    "production_examples": 4,
+    "no_hidden_solution": 5,
+    "hint_progression": 3,
+    "examples_match_checks": 2
+  },
+  "issues": [
+    { "criterion": "correctness", "severity": "blocker", "file": "guide.md", "line": 12, "description": "placeholder issue text" },
+    { "criterion": "examples_match_checks", "severity": "major", "file": "brief.md", "description": "placeholder issue text", "suggestion": "placeholder" }
+  ],
+  "summary": "placeholder summary"
+}

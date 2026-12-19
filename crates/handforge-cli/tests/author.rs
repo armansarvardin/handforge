@@ -384,3 +384,60 @@ fn plan_refuses_invalid_configuration_and_skips_when_disabled() {
         .success()
         .stdout(predicate::str::contains("plan (manual): toy-two (week 2)"));
 }
+
+const VERDICTS: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/verdicts");
+
+fn verify(file: &str, extra: &[&str]) -> std::process::Output {
+    handforge()
+        .args(["author", "verify-review"])
+        .arg(Path::new(VERDICTS).join(file))
+        .args(extra)
+        .output()
+        .unwrap()
+}
+
+#[test]
+fn verify_review_accepts_a_valid_pass() {
+    let out = verify("pass.json", &["--challenge", "toy-kv"]);
+    assert!(out.status.success());
+    let s = String::from_utf8_lossy(&out.stdout);
+    assert!(
+        s.contains("review verdict for `toy-kv`: pass (lowest score 3, 1 issue, 0 blockers)"),
+        "{s}"
+    );
+    assert!(!s.contains("placeholder"), "issue text is never printed");
+}
+
+#[test]
+fn verify_review_reports_a_failing_verdict() {
+    let out = verify("fail.json", &[]);
+    assert_eq!(out.status.code(), Some(1));
+    let s = String::from_utf8_lossy(&out.stdout);
+    assert!(
+        s.contains("review verdict for `toy-kv`: fail (lowest score 2, 2 issues, 1 blocker)"),
+        "{s}"
+    );
+    assert!(!s.contains("placeholder"));
+    let out = verify("fail.json", &["--json"]);
+    let v: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    assert_eq!(v["valid"], true);
+    assert_eq!(v["verdict"], "fail");
+    assert_eq!(v["blockers"], 1);
+}
+
+#[test]
+fn verify_review_treats_a_malformed_verdict_as_failed() {
+    // Scenario: Malformed verdict.
+    for file in ["malformed.json", "wrong-shape.json"] {
+        let out = verify(file, &[]);
+        assert_eq!(out.status.code(), Some(1), "{file}");
+        let s = String::from_utf8_lossy(&out.stdout);
+        assert!(s.contains("malformed review verdict"), "{file}: {s}");
+    }
+    let out = verify("pass.json", &["--challenge", "gzip"]);
+    assert_eq!(
+        out.status.code(),
+        Some(1),
+        "a verdict for another challenge fails"
+    );
+}

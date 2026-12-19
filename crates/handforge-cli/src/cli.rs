@@ -485,6 +485,20 @@ pub enum AuthorCommand {
     Diagrams(DiagramsArgs),
     /// Run the content pipeline's gates on an authoring change.
     Gate(GateArgs),
+    /// Check a review verdict file against the schema and the rubric rules.
+    VerifyReview(VerifyReviewArgs),
+}
+
+#[derive(Debug, Args)]
+pub struct VerifyReviewArgs {
+    /// The verdict file (`verdict.json`).
+    pub file: PathBuf,
+    /// The challenge under review; the verdict must name it.
+    #[arg(long, value_name = "ID")]
+    pub challenge: Option<String>,
+    /// Print JSON.
+    #[arg(long)]
+    pub json: bool,
 }
 
 #[derive(Debug, Args)]

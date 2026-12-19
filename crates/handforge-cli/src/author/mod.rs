@@ -31,6 +31,7 @@ pub fn run(cmd: AuthorCommand) -> Result<ExitCode> {
         AuthorCommand::Oracle(args) => oracle::run(args),
         AuthorCommand::Diagrams(args) => diagrams::run(args),
         AuthorCommand::Gate(args) => gate::run(args),
+        AuthorCommand::VerifyReview(args) => verify_review(args),
     }
 }
 
@@ -339,4 +340,40 @@ fn repo_root_of(track_root: &Path) -> PathBuf {
         .filter(|o| o.status.success())
         .map(|o| PathBuf::from(String::from_utf8_lossy(&o.stdout).trim()))
         .unwrap_or_else(|| std::env::current_dir().unwrap_or_default())
+}
+
+/// `handforge author verify-review <file>`: exit 0 only for a valid passing
+/// verdict. Prints counts and scores, never issue text.
+fn verify_review(args: crate::cli::VerifyReviewArgs) -> Result<ExitCode> {
+    use handforge_content::verdict::check;
+    let text = std::fs::read_to_string(&args.file)
+        .map_err(|e| refused(format!("cannot read {}: {e}", args.file.display())))?;
+    let c = check(&text, args.challenge.as_deref());
+    if args.json {
+        println!("{}", serde_json::to_string_pretty(&c)?);
+    } else if !c.valid {
+        println!(
+            "malformed review verdict in {}; the review counts as failed:",
+            args.file.display()
+        );
+        for e in &c.errors {
+            println!("  - {e}");
+        }
+    } else {
+        let id = c.challenge.as_deref().unwrap_or("?");
+        let low = c.scores.values().min().copied().unwrap_or(0);
+        println!(
+            "review verdict for `{id}`: {} (lowest score {low}, {} issue{}, {} blocker{})",
+            c.verdict,
+            c.issues,
+            if c.issues == 1 { "" } else { "s" },
+            c.blockers,
+            if c.blockers == 1 { "" } else { "s" },
+        );
+    }
+    Ok(if c.passed() {
+        ExitCode::SUCCESS
+    } else {
+        ExitCode::from(crate::exit::FAILED)
+    })
 }

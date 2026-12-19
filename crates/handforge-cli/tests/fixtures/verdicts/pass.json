@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "challenge": "toy-kv",
+  "verdict": "pass",
+  "scores": {
+    "correctness": 5,
+    "clarity": 4,
+    "difficulty_fit": 4,
+    "production_examples": 4,
+    "no_hidden_solution": 5,
+    "hint_progression": 3,
+    "examples_match_checks": 5
+  },
+  "issues": [
+    { "criterion": "hint_progression", "severity": "minor", "file": "hints/m1-2.md", "description": "placeholder issue text" }
+  ]
+}

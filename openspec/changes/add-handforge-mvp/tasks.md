@@ -133,7 +133,7 @@
 
   Verify with fixtures for the agent-changes-difficulty, agent-edits-a-lint-rule, reference-code-in-public-PR, checks-pass-against-the-starter and oracle-fails-a-check scenarios.
   - Note: this also added `handforge author oracle <id>` (used by the gate and by group 14) and `handforge author diagrams [--check]` (which the `diagram/missing-render` lint message already referred to). Reference solutions live at `<checkout>/<track id>/<challenge id>/` and carry the `HANDFORGE-REFERENCE` marker.
-- [ ] 13.4 Write `docs/authoring-rubric.md` and `docs/review-verdict.schema.json`, and implement `handforge author verify-review <file>`. Verify with valid, failing and malformed verdict fixtures (the malformed-verdict scenario).
+- [x] 13.4 Write `docs/authoring-rubric.md` and `docs/review-verdict.schema.json`, and implement `handforge author verify-review <file>`. Verify with valid, failing and malformed verdict fixtures (the malformed-verdict scenario).
 - [ ] 13.5 Write the repository skills `.agents/skills/handforge-author-challenge/SKILL.md` and `.agents/skills/handforge-review-challenge/SKILL.md`, linked into `.claude/skills/`. Cover the procedure, file layout, gate loop, writing the reference in the private checkout, and the rule never to print content. Update root `llms.txt` and `AGENTS.md` with the pipeline's narrow exception for reference solutions. Verify by running the authoring skill locally on a throwaway fixture planned challenge, and confirming that `handforge author gate --local` passes and that nothing outside the allowed paths changed.
 
 ## 14. Write the first six challenges (spoiler-safe)
