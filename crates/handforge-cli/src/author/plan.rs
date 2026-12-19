@@ -29,7 +29,12 @@ pub fn run(args: PlanArgs) -> Result<ExitCode> {
         })?,
         None => crate::clock::now()?.to_zoned_datetime(TimeZone::UTC).date(),
     };
-    let trigger = if args.manual || args.id.is_some() || args.count.is_some() {
+    let trigger = if let (Some(id), Some(issue)) = (&args.revise, args.issue) {
+        Trigger::Revision {
+            id: id.clone(),
+            issue,
+        }
+    } else if args.manual || args.id.is_some() || args.count.is_some() {
         Trigger::Manual {
             id: args.id.clone(),
             count: args.count,
@@ -51,14 +56,30 @@ pub fn run(args: PlanArgs) -> Result<ExitCode> {
             root.display()
         )));
     }
-    let catalog: Vec<CatalogEntry> = loaded
-        .ordered()
-        .into_iter()
-        .map(|(c, _)| CatalogEntry {
-            id: c.manifest.id.clone(),
-            title: c.manifest.title.clone(),
-            status: c.manifest.status,
-            harness: c.manifest.harness.clone(),
+    let ordered = loaded.ordered();
+    let catalog: Vec<CatalogEntry> = ordered
+        .iter()
+        .map(|(c, _)| {
+            // Prerequisites, plus the earlier parts of its arc.
+            let mut requires = c.manifest.prerequisites.clone();
+            if let Some(arc) = &c.manifest.arc {
+                for (other, _) in &ordered {
+                    if let Some(a) = &other.manifest.arc
+                        && a.id == arc.id
+                        && a.part < arc.part
+                        && !requires.contains(&other.manifest.id)
+                    {
+                        requires.push(other.manifest.id.clone());
+                    }
+                }
+            }
+            CatalogEntry {
+                id: c.manifest.id.clone(),
+                title: c.manifest.title.clone(),
+                status: c.manifest.status,
+                harness: c.manifest.harness.clone(),
+                requires,
+            }
         })
         .collect();
 
@@ -92,6 +113,18 @@ fn print_text(p: &Plan, start: &Date, today: Date) {
     if p.skipped == Some("disabled") {
         println!(
             "the pipeline is disabled (`enabled = false` in pipeline.toml); a scheduled run writes nothing"
+        );
+        return;
+    }
+    if let [c] = p.challenges.as_slice()
+        && p.trigger == "revision"
+    {
+        println!(
+            "plan (revision): revise {} (week {}) for issue #{} on {}",
+            c.id,
+            c.week,
+            c.issue.unwrap_or_default(),
+            c.branch
         );
         return;
     }
@@ -131,6 +164,13 @@ fn print_text(p: &Plan, start: &Date, today: Date) {
         Some(Stop::Draft { id, week }) => {
             println!("stopped at `{id}` (week {week}): it is a draft being written by hand")
         }
+        Some(Stop::Waiting { id, week, on }) => println!(
+            "stopped at `{id}` (week {week}): it builds on {}, which must be merged first; a later run writes it",
+            on.iter()
+                .map(|k| format!("`{k}`"))
+                .collect::<Vec<_>>()
+                .join(", ")
+        ),
         None => {}
     }
 }

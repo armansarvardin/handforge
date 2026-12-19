@@ -205,6 +205,9 @@ pub struct CatalogEntry {
     pub title: String,
     pub status: Status,
     pub harness: Vec<String>,
+    /// Prerequisites and earlier parts of its arc: they must be `ready`
+    /// before this challenge is written.
+    pub requires: Vec<String>,
 }
 
 /// What started the run.
@@ -220,6 +223,8 @@ pub enum Trigger {
         id: Option<String>,
         count: Option<u32>,
     },
+    /// A revision of a `ready` challenge for a `content-issue` issue.
+    Revision { id: String, issue: u64 },
 }
 
 /// A challenge the run should write.
@@ -230,6 +235,8 @@ pub struct PlannedChallenge {
     pub title: String,
     /// The content branch, also used in the private reference repository.
     pub branch: String,
+    /// The `content-issue` issue a revision run addresses.
+    pub issue: Option<u64>,
 }
 
 /// Why the plan ends before reaching its count.
@@ -247,12 +254,20 @@ pub enum Stop {
     },
     /// The next challenge is a `draft` a maintainer is writing by hand.
     Draft { id: String, week: usize },
+    /// The next challenge builds on challenges that aren't `ready` yet
+    /// (usually written earlier in this run). A later run writes it, once
+    /// they are merged.
+    Waiting {
+        id: String,
+        week: usize,
+        on: Vec<String>,
+    },
 }
 
 /// The result of [`plan`].
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct Plan {
-    /// `schedule` or `manual`.
+    /// `schedule`, `manual` or `revision`.
     pub trigger: &'static str,
     /// Set when the run does nothing without planning (`disabled`).
     pub skipped: Option<&'static str>,
@@ -281,6 +296,8 @@ pub enum PlanError {
     NotNext { id: String, next: String },
     #[error("the count must be at least 1")]
     ZeroCount,
+    #[error("`{id}` is {status}; revision runs revise ready challenges")]
+    NotReady { id: String, status: &'static str },
 }
 
 /// `floor(days since schedule_start / 7) + 1`, or 0 before the start.
@@ -305,7 +322,9 @@ pub fn harness_issue_title(missing: &[String], week: usize) -> String {
 /// Decides which challenges this run writes: the earliest `planned`
 /// challenges in track order, enough to reach `min(len, week + lead_weeks)`
 /// ready challenges, at most `max_per_run`. It stops at the first challenge
-/// that needs a harness kind outside `capabilities`, or that is a draft.
+/// that needs a harness kind outside `capabilities`, that is a draft, or
+/// whose prerequisites aren't ready yet. A revision run plans exactly the
+/// named `ready` challenge.
 pub fn plan(
     config: &PipelineConfig,
     catalog: &[CatalogEntry],
@@ -316,6 +335,7 @@ pub fn plan(
     let trigger_name = match trigger {
         Trigger::Schedule => "schedule",
         Trigger::Manual { .. } => "manual",
+        Trigger::Revision { .. } => "revision",
     };
     let week = current_week(config.schedule_start, today);
     let target = catalog
@@ -335,6 +355,25 @@ pub fn plan(
         out.skipped = Some("disabled");
         return Ok(out);
     }
+    if let Trigger::Revision { id, issue } = trigger {
+        let Some((i, e)) = catalog.iter().enumerate().find(|(_, e)| &e.id == id) else {
+            return Err(PlanError::UnknownChallenge(id.clone()));
+        };
+        if e.status != Status::Ready {
+            return Err(PlanError::NotReady {
+                id: id.clone(),
+                status: e.status.as_str(),
+            });
+        }
+        out.challenges.push(PlannedChallenge {
+            id: e.id.clone(),
+            week: i + 1,
+            title: e.title.clone(),
+            branch: format!("content/{}-fix-{issue}", e.id),
+            issue: Some(*issue),
+        });
+        return Ok(out);
+    }
     let by_target = target
         .saturating_sub(ready)
         .min(config.max_per_run as usize);
@@ -345,6 +384,7 @@ pub fn plan(
             id: None,
             count: None,
         } => by_target,
+        Trigger::Revision { .. } => unreachable!("planned above"),
         Trigger::Manual { count: Some(0), .. } => return Err(PlanError::ZeroCount),
         Trigger::Manual {
             id: None,
@@ -407,11 +447,31 @@ pub fn plan(
             });
             break;
         }
+        let waiting: Vec<String> = e
+            .requires
+            .iter()
+            .filter(|r| {
+                catalog
+                    .iter()
+                    .find(|c| &c.id == *r)
+                    .is_none_or(|c| c.status != Status::Ready)
+            })
+            .cloned()
+            .collect();
+        if !waiting.is_empty() {
+            out.stop = Some(Stop::Waiting {
+                id: e.id.clone(),
+                week,
+                on: waiting,
+            });
+            break;
+        }
         out.challenges.push(PlannedChallenge {
             id: e.id.clone(),
             week,
             title: e.title.clone(),
             branch: format!("content/{}", e.id),
+            issue: None,
         });
     }
     Ok(out)
@@ -443,6 +503,7 @@ mod tests {
                     Status::Planned
                 },
                 harness: vec![if w == 12 { "udp" } else { "cli" }.to_string()],
+                requires: Vec::new(),
             })
             .collect()
     }
@@ -706,5 +767,77 @@ mod tests {
                 week: 8
             })
         );
+    }
+
+    #[test]
+    fn an_arc_part_waits_for_the_earlier_part_to_merge() {
+        // c08 builds on c07; both are planned, so this run writes only c07.
+        let mut cat = catalog(6);
+        cat[7].requires = vec!["c07".into()];
+        let t = Trigger::Manual {
+            id: None,
+            count: Some(3),
+        };
+        let p = plan(&config(""), &cat, date("2027-01-04"), CAPS, &t).unwrap();
+        assert_eq!(ids(&p), ["c07"]);
+        assert_eq!(
+            p.stop,
+            Some(Stop::Waiting {
+                id: "c08".into(),
+                week: 8,
+                on: vec!["c07".into()],
+            })
+        );
+        // Once c07 is merged (ready), the next run writes c08.
+        cat[6].status = Status::Ready;
+        let p = plan(&config(""), &cat, date("2027-01-04"), CAPS, &t).unwrap();
+        assert_eq!(ids(&p), ["c08", "c09", "c10"]);
+        assert_eq!(p.stop, None);
+    }
+
+    #[test]
+    fn revision_plans_one_ready_challenge() {
+        let t = Trigger::Revision {
+            id: "c03".into(),
+            issue: 42,
+        };
+        // Revisions run even when the schedule is disabled and on target.
+        let p = plan(
+            &config("enabled = false"),
+            &catalog(12),
+            date("2027-01-04"),
+            CAPS,
+            &t,
+        )
+        .unwrap();
+        assert_eq!(p.trigger, "revision");
+        assert_eq!(p.skipped, None);
+        assert_eq!(
+            p.challenges,
+            [PlannedChallenge {
+                id: "c03".into(),
+                week: 3,
+                title: "Challenge 3".into(),
+                branch: "content/c03-fix-42".into(),
+                issue: Some(42),
+            }]
+        );
+        let t = Trigger::Revision {
+            id: "c13".into(),
+            issue: 1,
+        };
+        let err = plan(&config(""), &catalog(12), date("2027-01-04"), CAPS, &t).unwrap_err();
+        assert_eq!(
+            err.to_string(),
+            "`c13` is planned; revision runs revise ready challenges"
+        );
+        let t = Trigger::Revision {
+            id: "nope".into(),
+            issue: 1,
+        };
+        assert!(matches!(
+            plan(&config(""), &catalog(12), date("2027-01-04"), CAPS, &t),
+            Err(PlanError::UnknownChallenge(_))
+        ));
     }
 }

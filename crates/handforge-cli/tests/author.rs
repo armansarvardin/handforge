@@ -441,3 +441,38 @@ fn verify_review_treats_a_malformed_verdict_as_failed() {
         "a verdict for another challenge fails"
     );
 }
+
+#[test]
+fn plan_a_revision_run() {
+    let t = pipeline_copy("enabled = false\n");
+    let out = handforge()
+        .current_dir(t.path())
+        .args([
+            "author", "plan", "--revise", "toy-kv", "--issue", "7", "--json",
+        ])
+        .output()
+        .unwrap();
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let v: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    assert_eq!(v["plan"]["trigger"], "revision");
+    assert_eq!(v["plan"]["challenges"][0]["id"], "toy-kv");
+    assert_eq!(v["plan"]["challenges"][0]["branch"], "content/toy-kv-fix-7");
+    assert_eq!(v["plan"]["challenges"][0]["issue"], 7);
+    handforge()
+        .current_dir(t.path())
+        .args(["author", "plan", "--revise", "toy-two", "--issue", "7"])
+        .assert()
+        .code(1)
+        .stderr(predicate::str::contains(
+            "`toy-two` is planned; revision runs revise ready challenges",
+        ));
+    handforge()
+        .current_dir(t.path())
+        .args(["author", "plan", "--revise", "toy-kv"])
+        .assert()
+        .code(2);
+}

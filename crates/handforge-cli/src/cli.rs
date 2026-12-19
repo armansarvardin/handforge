@@ -487,6 +487,8 @@ pub enum AuthorCommand {
     Gate(GateArgs),
     /// Check a review verdict file against the schema and the rubric rules.
     VerifyReview(VerifyReviewArgs),
+    /// Print the spoiler-free description of a content pipeline pull request.
+    PrBody(PrBodyArgs),
 }
 
 #[derive(Debug, Args)]
@@ -499,6 +501,37 @@ pub struct VerifyReviewArgs {
     /// Print JSON.
     #[arg(long)]
     pub json: bool,
+}
+
+#[derive(Debug, Args)]
+pub struct PrBodyArgs {
+    /// The challenge id.
+    #[arg(long, value_name = "ID")]
+    pub challenge: String,
+    /// The catalog title.
+    #[arg(long)]
+    pub title: Option<String>,
+    /// The challenge's week in the track.
+    #[arg(long)]
+    pub week: Option<u64>,
+    /// The content branch.
+    #[arg(long)]
+    pub branch: Option<String>,
+    /// The `content-issue` issue a revision closes.
+    #[arg(long, value_name = "N")]
+    pub issue: Option<u64>,
+    /// A one-line outcome, such as why the run stopped.
+    #[arg(long)]
+    pub outcome: Option<String>,
+    /// `author gate --json` output.
+    #[arg(long, value_name = "FILE")]
+    pub gate: Option<PathBuf>,
+    /// `author verify-review --json` output.
+    #[arg(long, value_name = "FILE")]
+    pub review: Option<PathBuf>,
+    /// Usage records of the AI steps, one JSON object per line.
+    #[arg(long, value_name = "FILE")]
+    pub usage: Option<PathBuf>,
 }
 
 #[derive(Debug, Args)]
@@ -572,6 +605,12 @@ pub struct PlanArgs {
     /// Manual run: write this many challenges, ignoring the target.
     #[arg(long, value_name = "N")]
     pub count: Option<u32>,
+    /// Revision run: revise this ready challenge (needs `--issue`).
+    #[arg(long, value_name = "ID", requires = "issue", conflicts_with_all = ["id", "count", "manual"])]
+    pub revise: Option<String>,
+    /// Revision run: the `content-issue` issue number it addresses.
+    #[arg(long, value_name = "N", requires = "revise")]
+    pub issue: Option<u64>,
     /// Plan as of this date (YYYY-MM-DD, UTC) instead of today.
     #[arg(long, value_name = "DATE")]
     pub today: Option<String>,

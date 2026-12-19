@@ -4,6 +4,7 @@ mod diagrams;
 mod gate;
 mod oracle;
 mod plan;
+mod prbody;
 mod starter;
 
 use std::path::{Path, PathBuf};
@@ -32,6 +33,7 @@ pub fn run(cmd: AuthorCommand) -> Result<ExitCode> {
         AuthorCommand::Diagrams(args) => diagrams::run(args),
         AuthorCommand::Gate(args) => gate::run(args),
         AuthorCommand::VerifyReview(args) => verify_review(args),
+        AuthorCommand::PrBody(args) => prbody::run(args),
     }
 }
 
