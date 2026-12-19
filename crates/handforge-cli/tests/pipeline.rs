@@ -281,3 +281,136 @@ fn a_second_run_resumes_from_the_pushed_branch() {
     assert_eq!(r["resumed"], true);
     assert!(text(&out).contains("toy-kv (week 1): resumed branch content/toy-kv"));
 }
+
+/// A fake `gh` that records each call (arguments NUL-separated, calls
+/// separated by RS) and knows one pull request once it has been created.
+fn fake_gh(f: &Fixture) -> PathBuf {
+    let bin = f.dir.join("bin");
+    std::fs::create_dir_all(&bin).unwrap();
+    let path = bin.join("gh");
+    let log = f.dir.join("gh.log");
+    let state = f.dir.join("gh-pr");
+    std::fs::write(
+        &path,
+        format!(
+            "#!/bin/sh\nprintf '%s\\0' \"$@\" >> '{log}'\nprintf '\\036' >> '{log}'\ncase \"$1 $2\" in\n  'pr list') [ -f '{state}' ] && cat '{state}' ;;\n  'pr create') echo 7 > '{state}'; echo https://github.com/o/r/pull/7 ;;\nesac\nexit 0\n",
+            log = log.display(),
+            state = state.display()
+        ),
+    )
+    .unwrap();
+    use std::os::unix::fs::PermissionsExt;
+    std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).unwrap();
+    bin
+}
+
+fn publish(f: &Fixture) -> (Output, Vec<Vec<String>>) {
+    let bin = fake_gh(f);
+    let out = Command::new("bash")
+        .arg(script("publish.sh"))
+        .env("PATH", format!("{}:{}", bin.display(), Fixture::path_env()))
+        .env("HF_REPO", f.repo())
+        .env("HF_REFERENCE", f.dir.join("handforge-reference"))
+        .env("HF_OUT", &f.out)
+        .env("GH_TOKEN", "test-token")
+        .env("GITHUB_REPOSITORY", "owner/handforge")
+        .env("HF_PUSH_URL", f.dir.join("origin.git"))
+        .env("HF_REFERENCE_PUSH_PLAIN", "1")
+        .env("RUN_URL", "https://example.com/run/1")
+        .env_remove("REFERENCE_SSH_KEY_FILE")
+        .output()
+        .unwrap();
+    let log = std::fs::read_to_string(f.dir.join("gh.log")).unwrap_or_default();
+    let calls = log
+        .split('\u{1e}')
+        .filter(|c| !c.is_empty())
+        .map(|c| {
+            c.split('\0')
+                .filter(|a| !a.is_empty())
+                .map(str::to_string)
+                .collect()
+        })
+        .collect();
+    (out, calls)
+}
+
+fn arg_after<'a>(call: &'a [String], flag: &str) -> Option<&'a str> {
+    call.iter()
+        .position(|a| a == flag)
+        .and_then(|i| call.get(i + 1))
+        .map(String::as_str)
+}
+
+#[test]
+fn publish_opens_an_auto_merging_pull_request() {
+    let f = Fixture::new();
+    let plan = f.plan();
+    f.driver("good", &["run-plan", plan.to_str().unwrap()], &[]);
+    let (out, calls) = publish(&f);
+    assert!(out.status.success(), "{}", text(&out));
+    let create = calls
+        .iter()
+        .find(|c| c[..2] == ["pr", "create"])
+        .expect("a pull request");
+    assert!(!create.contains(&"--draft".to_string()), "{create:?}");
+    assert_eq!(
+        arg_after(create, "--title"),
+        Some("content: author toy-kv — Build a toy key-value store")
+    );
+    assert_eq!(arg_after(create, "--label"), Some("content-pipeline"));
+    assert_eq!(arg_after(create, "--head"), Some("content/toy-kv"));
+    let body = arg_after(create, "--body").unwrap();
+    assert!(body.contains("| oracle | ✅ pass |"), "{body}");
+    assert!(!body.contains("fake issue"), "{body}");
+    assert!(
+        calls
+            .iter()
+            .any(|c| c[..3] == ["pr", "merge", "7"] && c.contains(&"--auto".to_string()))
+    );
+    assert!(!calls.iter().any(|c| c[..2] == ["issue", "create"]));
+    // No reviewer is requested.
+    assert!(!calls.iter().flatten().any(|a| a.contains("reviewer")));
+    // Both branches were pushed.
+    for bare in ["origin.git", "reference.git"] {
+        let o = Command::new("git")
+            .arg("-C")
+            .arg(f.dir.join(bare))
+            .args(["branch", "--list", "content/toy-kv"])
+            .output()
+            .unwrap();
+        assert!(
+            String::from_utf8_lossy(&o.stdout).contains("content/toy-kv"),
+            "{bare}"
+        );
+    }
+}
+
+#[test]
+fn publish_keeps_a_failed_challenge_as_a_draft_with_an_issue() {
+    let f = Fixture::new();
+    let plan = f.plan();
+    f.driver("broken-oracle", &["run-plan", plan.to_str().unwrap()], &[]);
+    let (out, calls) = publish(&f);
+    assert!(out.status.success(), "{}", text(&out));
+    let create = calls.iter().find(|c| c[..2] == ["pr", "create"]).unwrap();
+    assert!(create.contains(&"--draft".to_string()), "{create:?}");
+    assert!(
+        create.contains(&"needs-attention".to_string()),
+        "{create:?}"
+    );
+    let issue = calls
+        .iter()
+        .find(|c| c[..2] == ["issue", "create"])
+        .unwrap();
+    assert_eq!(
+        arg_after(issue, "--title"),
+        Some("Content pipeline: `toy-kv` needs attention")
+    );
+    let body = arg_after(issue, "--body").unwrap();
+    assert!(
+        body.contains("failed the gate `oracle` after 2 attempt(s)"),
+        "{body}"
+    );
+    assert!(body.contains("Draft pull request: #7"), "{body}");
+    assert!(!calls.iter().any(|c| c[..2] == ["pr", "merge"]));
+}

@@ -1,0 +1,66 @@
+name: handforge pipeline tools
+description: >
+  Puts handforge on PATH (built from a trusted source tree, or a prebuilt
+  binary) and installs what the content gates need: typst, Graphviz, the
+  Mermaid CLI and the external oracle tools, plus the Claude Code CLI when
+  asked.
+
+inputs:
+  source:
+    description: >
+      The handforge source tree to build (never a pull request head). Leave
+      empty to use a prebuilt binary from `bin-dir`.
+    default: ""
+  bin-dir:
+    description: A directory holding a prebuilt `handforge` binary.
+    default: ""
+  gate-tools:
+    description: Install typst, Graphviz, the Mermaid CLI and the oracle tools.
+    default: "true"
+  claude:
+    description: Install the Claude Code CLI.
+    default: "false"
+  claude-version:
+    description: The pinned Claude Code version.
+    default: "2.1.353"
+
+runs:
+  using: composite
+  steps:
+    - uses: dtolnay/rust-toolchain@stable
+    - uses: Swatinem/rust-cache@v2
+      if: inputs.source != ''
+      with:
+        workspaces: ${{ inputs.source }}
+    - name: Build handforge
+      if: inputs.source != ''
+      shell: bash
+      run: |
+        cargo build --release --locked -p handforge-cli --manifest-path "${{ inputs.source }}/Cargo.toml"
+        echo "$(cd "${{ inputs.source }}" && pwd)/target/release" >> "$GITHUB_PATH"
+    - name: Use the prebuilt handforge
+      if: inputs.source == ''
+      shell: bash
+      run: |
+        chmod +x "${{ inputs.bin-dir }}/handforge"
+        echo "$(cd "${{ inputs.bin-dir }}" && pwd)" >> "$GITHUB_PATH"
+    - name: Install typst, Graphviz, the Mermaid CLI and the oracle tools
+      if: inputs.gate-tools == 'true'
+      shell: bash
+      env:
+        TYPST_VERSION: 0.15.1
+      run: |
+        curl -fsSL "https://github.com/typst/typst/releases/download/v${TYPST_VERSION}/typst-x86_64-unknown-linux-musl.tar.xz" | tar -xJ -C "$RUNNER_TEMP"
+        echo "$RUNNER_TEMP/typst-x86_64-unknown-linux-musl" >> "$GITHUB_PATH"
+        sudo apt-get update -q
+        sudo apt-get install -y -q --no-install-recommends graphviz jq memcached gzip grep
+        npm install -g --no-fund --no-audit @mermaid-js/mermaid-cli@11
+        # Headless Chrome needs --no-sandbox on Ubuntu 24.04 runners.
+        echo '{"args":["--no-sandbox"]}' > "$RUNNER_TEMP/puppeteer.json"
+        echo "HANDFORGE_MMDC=mmdc -p $RUNNER_TEMP/puppeteer.json" >> "$GITHUB_ENV"
+    - name: Install Claude Code
+      if: inputs.claude == 'true'
+      shell: bash
+      run: |
+        npm install -g --no-fund --no-audit "@anthropic-ai/claude-code@${{ inputs.claude-version }}"
+        claude --version

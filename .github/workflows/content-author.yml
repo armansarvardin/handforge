@@ -1,0 +1,241 @@
+name: content-author
+
+# The weekly content pipeline (design D20, docs/content-pipeline.md).
+# `author plan` decides without AI what to write. Then Claude Code writes
+# each planned challenge with the handforge-author-challenge skill, in a
+# loop of `author gate` and an independent review (.github/scripts/pipeline.sh).
+# Passing challenges become auto-merging pull requests; content-gates.yml
+# checks them again in a separate job, and content-merged.yml releases them.
+#
+# Nothing printed here contains challenge text: logs show ids, gate names,
+# results and usage only.
+
+on:
+  schedule:
+    - cron: "0 3 * * 0" # Sunday 03:00 UTC
+  workflow_dispatch:
+    inputs:
+      challenge:
+        description: Write this planned challenge (it must be the next one in track order)
+        required: false
+      count:
+        description: Write this many challenges, ignoring the target
+        required: false
+      revise:
+        description: Revise this ready challenge (needs issue)
+        required: false
+      issue:
+        description: The content-issue issue number a revision addresses
+        required: false
+      dry_run:
+        description: Author and gate, but push nothing and open no pull request
+        type: boolean
+        default: false
+      fixture:
+        description: Use the pipeline test fixture and a fake agent (no AI, no secrets; implies dry run)
+        type: boolean
+        default: false
+  issues:
+    types: [labeled]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: content-author
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    if: github.event_name != 'issues' || github.event.label.name == 'content-issue'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      issues: write
+    outputs:
+      plan: ${{ steps.plan.outputs.plan }}
+      count: ${{ steps.plan.outputs.count }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/pipeline-tools
+        with:
+          source: .
+          gate-tools: "false"
+      - name: Check who applied the label
+        id: actor
+        if: github.event_name == 'issues'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ACTOR: ${{ github.event.sender.login }}
+        run: |
+          perm="$(gh api "repos/${GITHUB_REPOSITORY}/collaborators/${ACTOR}/permission" --jq .permission 2>/dev/null || echo none)"
+          case "$perm" in
+            admin | maintain | write) echo "allowed=true" >> "$GITHUB_OUTPUT" ;;
+            *)
+              echo "::notice::the content-issue label was applied by ${ACTOR} (${perm}); only collaborators with write access start revision runs"
+              echo "allowed=false" >> "$GITHUB_OUTPUT" ;;
+          esac
+      - name: Plan
+        id: plan
+        env:
+          EVENT: ${{ github.event_name }}
+          IN_CHALLENGE: ${{ inputs.challenge }}
+          IN_COUNT: ${{ inputs.count }}
+          IN_REVISE: ${{ inputs.revise }}
+          IN_ISSUE: ${{ inputs.issue }}
+          IN_FIXTURE: ${{ inputs.fixture }}
+          ALLOWED: ${{ steps.actor.outputs.allowed }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          ISSUE_BODY: ${{ github.event.issue.body }}
+        run: |
+          args=()
+          config=curriculum/pipeline.toml
+          if [ "$IN_FIXTURE" = true ]; then
+            bash .github/scripts/pipeline-fixture.sh "$RUNNER_TEMP/fx" > /dev/null
+            config="$RUNNER_TEMP/fx/handforge/curriculum/pipeline.toml"
+            args+=(--today 2027-01-04)
+          fi
+          if [ "$EVENT" = issues ]; then
+            if [ "$ALLOWED" != true ]; then
+              echo 'plan={"plan":{"challenges":[]}}' >> "$GITHUB_OUTPUT"; echo "count=0" >> "$GITHUB_OUTPUT"; exit 0
+            fi
+            # `handforge report` writes "- challenge: `<id>`" into the body.
+            id="$(printf '%s\n' "$ISSUE_BODY" | sed -n 's/^- challenge: `\([a-z0-9-]*\)`.*/\1/p' | head -n 1)"
+            if [ -z "$id" ]; then
+              echo "::warning::issue #$ISSUE_NUMBER names no challenge (no \"- challenge: \`<id>\`\" line); nothing to revise"
+              echo 'plan={"plan":{"challenges":[]}}' >> "$GITHUB_OUTPUT"; echo "count=0" >> "$GITHUB_OUTPUT"; exit 0
+            fi
+            args+=(--revise "$id" --issue "$ISSUE_NUMBER")
+          elif [ -n "$IN_REVISE" ] || [ -n "$IN_ISSUE" ]; then
+            args+=(--revise "$IN_REVISE" --issue "$IN_ISSUE")
+          elif [ "$EVENT" = workflow_dispatch ]; then
+            args+=(--manual)
+            [ -n "$IN_CHALLENGE" ] && args+=(--id "$IN_CHALLENGE")
+            [ -n "$IN_COUNT" ] && args+=(--count "$IN_COUNT")
+          fi
+          handforge author plan --config "$config" "${args[@]}"
+          handforge author plan --config "$config" "${args[@]}" --json > "$RUNNER_TEMP/plan.json"
+          echo "plan=$(jq -c . "$RUNNER_TEMP/plan.json")" >> "$GITHUB_OUTPUT"
+          echo "count=$(jq '.plan.challenges | length' "$RUNNER_TEMP/plan.json")" >> "$GITHUB_OUTPUT"
+      - name: Open or update the blocked-harness issue
+        if: >-
+          fromJSON(steps.plan.outputs.plan).plan.stop.kind == 'harness'
+          && inputs.dry_run != true && inputs.fixture != true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TITLE: ${{ fromJSON(steps.plan.outputs.plan).plan.stop.issue_title }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          gh label create pipeline-blocked --color 5319e7 --description "The content pipeline is waiting on a tool change" --force > /dev/null
+          body="The next planned challenge needs a check-harness kind this handforge can't run yet, so the pipeline writes nothing at or after it. Add the harness (a tool change, so reviewing it spoils nothing) and the next run continues. Last checked in [this run]($RUN_URL)."
+          n="$(gh issue list --state open --search "in:title \"$TITLE\"" --json number,title --jq "map(select(.title == \"$TITLE\")) | .[0].number // empty")"
+          if [ -n "$n" ]; then
+            gh issue edit "$n" --body "$body"
+          else
+            gh issue create --title "$TITLE" --body "$body" --label pipeline-blocked
+          fi
+
+  author:
+    needs: plan
+    if: needs.plan.outputs.count != '0' && needs.plan.outputs.count != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    permissions:
+      contents: read
+    env:
+      DRY_RUN: ${{ inputs.dry_run == true || inputs.fixture == true }}
+      FIXTURE: ${{ inputs.fixture == true }}
+      HF_OUT: ${{ github.workspace }}/out
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: handforge
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check the secrets
+        if: inputs.fixture != true
+        env:
+          HAS_CLAUDE: ${{ secrets.ANTHROPIC_API_KEY != '' || secrets.CLAUDE_CODE_OAUTH_TOKEN != '' }}
+          HAS_BOT: ${{ secrets.CONTENT_BOT_TOKEN != '' }}
+          HAS_REF: ${{ secrets.REFERENCE_WRITE_KEY != '' }}
+        run: |
+          missing=()
+          [ "$HAS_CLAUDE" = true ] || missing+=("ANTHROPIC_API_KEY or CLAUDE_CODE_OAUTH_TOKEN")
+          [ "$HAS_REF" = true ] || missing+=("REFERENCE_WRITE_KEY")
+          [ "$DRY_RUN" = true ] || [ "$HAS_BOT" = true ] || missing+=("CONTENT_BOT_TOKEN")
+          if [ ${#missing[@]} -gt 0 ]; then
+            printf '::error::missing secrets: %s (see docs/content-pipeline.md)\n' "$(IFS=,; echo "${missing[*]}")"
+            exit 1
+          fi
+      - name: Check out the reference repository
+        if: inputs.fixture != true
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ github.repository_owner }}/handforge-reference
+          ssh-key: ${{ secrets.REFERENCE_WRITE_KEY }}
+          path: handforge-reference
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: ./handforge/.github/actions/pipeline-tools
+        with:
+          source: handforge
+          claude: ${{ inputs.fixture != true }}
+      - name: Prepare
+        env:
+          PLAN: ${{ needs.plan.outputs.plan }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p "$HF_OUT/issues"
+          printf '%s' "$PLAN" > "$HF_OUT/plan.json"
+          if [ "$FIXTURE" = true ]; then
+            bash handforge/.github/scripts/pipeline-fixture.sh "$RUNNER_TEMP/fx" > /dev/null
+            {
+              echo "HF_REPO=$RUNNER_TEMP/fx/handforge"
+              echo "HF_REFERENCE=$RUNNER_TEMP/fx/handforge-reference"
+              echo "CLAUDE_BIN=$GITHUB_WORKSPACE/handforge/.github/scripts/fake-claude.sh"
+              echo "FAKE_PACKAGE=$RUNNER_TEMP/fx/package"
+              echo "FAKE_REFERENCE=$RUNNER_TEMP/fx/reference-double"
+            } >> "$GITHUB_ENV"
+          else
+            {
+              echo "HF_REPO=$GITHUB_WORKSPACE/handforge"
+              echo "HF_REFERENCE=$GITHUB_WORKSPACE/handforge-reference"
+            } >> "$GITHUB_ENV"
+          fi
+          # A revision gives the agent the learner's report (their own words).
+          for n in $(jq -r '.plan.challenges[].issue // empty' "$HF_OUT/plan.json"); do
+            gh issue view "$n" --repo "$GITHUB_REPOSITORY" --json title,body --jq '"# " + .title + "\n\n" + .body' > "$HF_OUT/issues/$n.md"
+          done
+      - name: Write the planned challenges
+        env:
+          ANTHROPIC_API_KEY: ${{ inputs.fixture != true && secrets.ANTHROPIC_API_KEY || '' }}
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ inputs.fixture != true && secrets.CLAUDE_CODE_OAUTH_TOKEN || '' }}
+          FAKE_CLAUDE_MODE: good
+        run: |
+          [ -n "$ANTHROPIC_API_KEY" ] || unset ANTHROPIC_API_KEY
+          [ -n "$CLAUDE_CODE_OAUTH_TOKEN" ] || unset CLAUDE_CODE_OAUTH_TOKEN
+          bash handforge/.github/scripts/pipeline.sh run-plan "$HF_OUT/plan.json"
+      - name: Push and open pull requests
+        if: env.DRY_RUN != 'true'
+        env:
+          GH_TOKEN: ${{ secrets.CONTENT_BOT_TOKEN }}
+          REFERENCE_WRITE_KEY: ${{ secrets.REFERENCE_WRITE_KEY }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          key="$RUNNER_TEMP/reference-key"
+          (umask 077 && printf '%s\n' "$REFERENCE_WRITE_KEY" > "$key")
+          export REFERENCE_SSH_KEY_FILE="$key"
+          bash handforge/.github/scripts/publish.sh
+          rm -f "$key"
+      - name: Dry run result
+        if: env.DRY_RUN == 'true'
+        run: |
+          failed=0
+          while read -r id; do
+            status="$(jq -r .status "$HF_OUT/$id/result.json")"
+            echo "$id: $status (dry run: nothing was pushed)"
+            [ "$status" = passed ] || failed=1
+          done < "$HF_OUT/challenges"
+          exit "$failed"

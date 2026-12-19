@@ -131,7 +131,10 @@ fn render(i: &Inputs) -> String {
             for gate in g["gates"].as_array().into_iter().flatten() {
                 let name = gate["gate"].as_str().unwrap_or("?");
                 let status = gate["status"].as_str().unwrap_or("?");
-                let problems = gate["problems"].as_array().map_or(0, Vec::len);
+                // A list, or just its length (the sanitized form workflows pass on).
+                let problems = gate["problems"]
+                    .as_array()
+                    .map_or(gate["problems"].as_u64().unwrap_or(0) as usize, Vec::len);
                 let mut summary = cell(gate["summary"].as_str().unwrap_or(""));
                 if problems > 0 && status != "pass" {
                     let _ = write!(
@@ -366,6 +369,28 @@ mod tests {
         assert!(body.contains("| **total** | | 50 | 1500 | 300 | 5000 | 1.75 | |"));
         assert!(body.contains("spending cap |"));
         assert!(body.contains("**The spending cap was reached.**"));
+    }
+
+    #[test]
+    fn sanitized_gate_reports_carry_problem_counts() {
+        let g = serde_json::json!({"passed": false, "gates": [
+            {"gate": "lint", "status": "fail", "summary": "2 errors, 0 warnings at ready", "problems": 2}
+        ]});
+        let body = render(&Inputs {
+            challenge: "toy",
+            title: None,
+            week: None,
+            branch: None,
+            issue: None,
+            outcome: None,
+            gate: Some(g),
+            review: None,
+            usage: vec![],
+        });
+        assert!(
+            body.contains("| lint | ❌ fail | 2 errors, 0 warnings at ready (2 problems) |"),
+            "{body}"
+        );
     }
 
     #[test]

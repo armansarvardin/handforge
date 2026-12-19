@@ -1,0 +1,118 @@
+name: content-merged
+
+# After a content pipeline pull request is merged (design D20):
+# 1. merge the matching branch of the private reference repository,
+# 2. bump the content minor version and push the `content-v*` tag with the
+#    bot token, so content.yml publishes the release,
+# 3. close a revision's issue with a spoiler-free comment,
+# 4. start the next authoring run while the pipeline is behind its target.
+# Nothing from the pull request runs here.
+
+on:
+  pull_request_target:
+    types: [closed]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: content-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: >-
+      github.event.pull_request.merged == true
+      && contains(github.event.pull_request.labels.*.name, 'content-pipeline')
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      issues: write
+      actions: write
+    env:
+      BRANCH: ${{ github.event.pull_request.head.ref }}
+      PR: ${{ github.event.pull_request.number }}
+      MERGE_SHA: ${{ github.event.pull_request.merge_commit_sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check the secrets
+        env:
+          HAS_BOT: ${{ secrets.CONTENT_BOT_TOKEN != '' }}
+          HAS_REF: ${{ secrets.REFERENCE_WRITE_KEY != '' }}
+        run: |
+          [ "$HAS_BOT" = true ] || { echo "::error::CONTENT_BOT_TOKEN is missing: the content tag can't trigger content.yml"; exit 1; }
+          [ "$HAS_REF" = true ] || { echo "::error::REFERENCE_WRITE_KEY is missing: the reference branch can't be merged"; exit 1; }
+      - name: Check out the reference repository
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ github.repository_owner }}/handforge-reference
+          ssh-key: ${{ secrets.REFERENCE_WRITE_KEY }}
+          path: .handforge-reference
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Merge the reference branch
+        env:
+          KEY: ${{ secrets.REFERENCE_WRITE_KEY }}
+        run: |
+          keyfile="$RUNNER_TEMP/reference-key"
+          (umask 077 && printf '%s\n' "$KEY" > "$keyfile")
+          export GIT_SSH_COMMAND="ssh -i $keyfile -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new"
+          cd .handforge-reference
+          git config user.name "handforge content pipeline"
+          git config user.email "content-pipeline@users.noreply.github.com"
+          if git rev-parse -q --verify "refs/remotes/origin/$BRANCH" > /dev/null; then
+            git merge --no-ff -q "origin/$BRANCH" -m "reference: merge $BRANCH (handforge#$PR)"
+            git push -q origin HEAD:main
+            git push -q origin --delete "$BRANCH"
+            echo "merged the reference branch $BRANCH"
+          else
+            echo "::notice::the reference repository has no branch $BRANCH (an external oracle needs none)"
+          fi
+          cd .. && rm -rf .handforge-reference "$keyfile"
+      - name: Tag the content release
+        id: tag
+        env:
+          TOKEN: ${{ secrets.CONTENT_BOT_TOKEN }}
+        run: |
+          latest="$(git tag -l 'content-v*' --sort=-v:refname | head -n 1)"
+          v="${latest#content-v}"
+          if [[ "$v" =~ ^([0-9]+)\.([0-9]+)\.([0-9]+)$ ]]; then
+            next="content-v${BASH_REMATCH[1]}.$((BASH_REMATCH[2] + 1)).0"
+          else
+            next="content-v0.1.0"
+          fi
+          git tag "$next" "$MERGE_SHA"
+          git push -q "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "refs/tags/$next"
+          echo "tag=$next" >> "$GITHUB_OUTPUT"
+          echo "pushed $next at $MERGE_SHA; content.yml publishes it"
+      - name: Close the revision's issue
+        if: contains(github.event.pull_request.head.ref, '-fix-')
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.tag.outputs.tag }}
+        run: |
+          n="${BRANCH##*-fix-}"
+          if [[ "$n" =~ ^[0-9]+$ ]]; then
+            gh issue comment "$n" --body "Fixed by #$PR, released in \`$TAG\`. \`handforge update\` installs it (\`handforge tick\` does on its own)."
+            gh issue close "$n" > /dev/null 2>&1 || true
+          fi
+      - uses: ./.github/actions/pipeline-tools
+        with:
+          source: .
+          gate-tools: "false"
+      - name: Start the next run while behind the target
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          handforge author plan --json > "$RUNNER_TEMP/plan.json"
+          n="$(jq '.plan.challenges | length' "$RUNNER_TEMP/plan.json")"
+          if [ "$(jq -r .enabled "$RUNNER_TEMP/plan.json")" = true ] && [ "$n" -gt 0 ]; then
+            gh workflow run content-author.yml --ref "${{ github.event.repository.default_branch }}"
+            echo "behind the target: started content-author for $n more challenge(s)"
+          else
+            echo "on target: the next scheduled run continues"
+          fi

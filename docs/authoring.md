@@ -16,6 +16,8 @@ $ handforge author oracle http-server         # run the core checks against the 
 $ handforge author oracle --ready             # the same for every ready challenge (the release check)
 $ handforge author gate --local               # every gate of the content pipeline, on your working tree
 $ handforge author plan                       # which planned challenges the pipeline writes next
+$ handforge author plan --revise gzip --issue 12  # a revision run for a content-issue issue
+$ handforge author pr-body --challenge gzip --gate gate.json  # the spoiler-free pull request table
 $ handforge author capabilities               # the check-harness kinds this handforge can run
 ```
 
@@ -177,6 +179,8 @@ The content release pipeline runs every core check of every `ready` challenge ag
 | `bundle` | A dry-run content bundle builds. |
 
 The base is the merge base of `--base` (default `origin/main`) and `HEAD`. With `--local`, uncommitted and untracked files count too, and a gate whose tool is missing (Typst, `mmdc`, `dot`) is skipped instead of failed. Each gate prints a spoiler-free summary (counts, ids and gate names), which is what pull request descriptions show, and a list of problems for the author. `--details` also prints the failing check reports.
+
+The pipeline runs these gates twice: in its own authoring loop, as feedback for the agent, and as the acceptance check in `content-gates.yml`, a separate job built from `main`. See [content-pipeline.md](content-pipeline.md).
 
 ## Spoiler etiquette
 

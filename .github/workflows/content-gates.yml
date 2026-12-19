@@ -1,0 +1,310 @@
+name: content-gates
+
+# The content pipeline's acceptance check for pull requests labeled
+# `content-pipeline` (design D20): `handforge author gate` in a job without
+# AI and without write secrets, then a fresh independent review, then
+# `author verify-review`. It writes the spoiler-free gate table into the
+# pull request description and reports the commit status `content-gates`,
+# which branch protection requires. Other pull requests get a passing
+# `content-gates` status right away.
+#
+# pull_request_target runs this file from main, so a pull request can't
+# change its own gates. handforge is built from main, never from the pull
+# request; the pull request is only read, linted and checked as data, and
+# its checks run against the reference solution and its starter.
+
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened, labeled, unlabeled, ready_for_review, converted_to_draft]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: content-gates-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+  HEAD_REF: ${{ github.event.pull_request.head.ref }}
+
+jobs:
+  classify:
+    runs-on: ubuntu-24.04
+    permissions:
+      statuses: write
+    outputs:
+      content: ${{ steps.c.outputs.content }}
+      challenge: ${{ steps.c.outputs.challenge }}
+    steps:
+      - id: c
+        env:
+          GH_TOKEN: ${{ github.token }}
+          LABELED: ${{ contains(github.event.pull_request.labels.*.name, 'content-pipeline') }}
+          SAME_REPO: ${{ github.event.pull_request.head.repo.full_name == github.repository }}
+          DRAFT: ${{ github.event.pull_request.draft }}
+        run: |
+          status() { gh api "repos/$GITHUB_REPOSITORY/statuses/$HEAD_SHA" -f state="$1" -f context=content-gates -f description="$2" -f target_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" > /dev/null; }
+          if [ "$LABELED" != true ]; then
+            status success "not a content pipeline pull request"
+            echo "content=false" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          if [ "$SAME_REPO" != true ]; then
+            status failure "content pipeline pull requests must come from this repository"
+            echo "content=false" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          if [ "$DRAFT" = true ]; then
+            status pending "draft: the gates run when it is marked ready"
+            echo "content=false" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          status pending "running the gates"
+          id=""
+          case "$HEAD_REF" in
+            content/*) b="${HEAD_REF#content/}"; id="${b%-fix-*}" ;;
+          esac
+          echo "content=true" >> "$GITHUB_OUTPUT"
+          echo "challenge=$id" >> "$GITHUB_OUTPUT"
+
+  build:
+    # Builds handforge from main. No pull request content is touched here,
+    # so this is the only job that may save build caches.
+    needs: classify
+    if: needs.classify.outputs.content == 'true'
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out the gates (main)
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          path: tool
+          persist-credentials: false
+      - uses: ./tool/.github/actions/pipeline-tools
+        with:
+          source: tool
+          gate-tools: "false"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: handforge-bin
+          path: tool/target/release/handforge
+          retention-days: 1
+
+  gates:
+    needs: [classify, build]
+    runs-on: ubuntu-24.04
+    outputs:
+      gate: ${{ steps.gate.outputs.gate }}
+      passed: ${{ steps.gate.outputs.passed }}
+      challenge: ${{ steps.gate.outputs.challenge }}
+    steps:
+      - name: Check out the gates (main)
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          path: tool
+          persist-credentials: false
+      - name: Is there a reference deploy key?
+        id: key
+        env:
+          KEY: ${{ secrets.REFERENCE_DEPLOY_KEY }}
+        run: echo "present=$([ -n "$KEY" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+      - name: Check out the pull request
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: pr
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check out the reference branch
+        id: ref
+        if: steps.key.outputs.present == 'true'
+        continue-on-error: true
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ github.repository_owner }}/handforge-reference
+          ref: ${{ github.event.pull_request.head.ref }}
+          ssh-key: ${{ secrets.REFERENCE_DEPLOY_KEY }}
+          path: handforge-reference
+          persist-credentials: false
+      - name: Check out the reference main branch
+        if: steps.key.outputs.present == 'true' && steps.ref.outcome != 'success'
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ github.repository_owner }}/handforge-reference
+          ssh-key: ${{ secrets.REFERENCE_DEPLOY_KEY }}
+          path: handforge-reference
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: handforge-bin
+          path: ${{ runner.temp }}/bin
+      - uses: ./tool/.github/actions/pipeline-tools
+        with:
+          bin-dir: ${{ runner.temp }}/bin
+      - name: Run the gates
+        id: gate
+        env:
+          CHALLENGE: ${{ needs.classify.outputs.challenge }}
+        run: |
+          args=(--base origin/main --reference "$GITHUB_WORKSPACE/handforge-reference" --json)
+          [ -n "$CHALLENGE" ] && args+=(--challenge "$CHALLENGE")
+          (cd pr && git fetch -q origin main && handforge author gate "${args[@]}" > "$RUNNER_TEMP/gate.json") || true
+          # Gate problems can quote check content; only counts leave this job.
+          jq -c '{passed, needs_maintainer, challenges,
+                  gates: [.gates[] | {gate, status, summary, problems: (.problems | length)}]}' \
+            "$RUNNER_TEMP/gate.json" > "$RUNNER_TEMP/gate-public.json" \
+            || echo '{"passed":false,"needs_maintainer":false,"challenges":[],"gates":[{"gate":"gate","status":"fail","summary":"the gate step did not produce a report","problems":1}]}' > "$RUNNER_TEMP/gate-public.json"
+          jq -r '.gates[] | "\(.gate): \(.status) — \(.summary)"' "$RUNNER_TEMP/gate-public.json"
+          {
+            echo "gate=$(cat "$RUNNER_TEMP/gate-public.json")"
+            echo "passed=$(jq -r .passed "$RUNNER_TEMP/gate-public.json")"
+            echo "challenge=$(jq -r '.challenges[0] // empty' "$RUNNER_TEMP/gate-public.json")"
+          } >> "$GITHUB_OUTPUT"
+          rm -rf "$GITHUB_WORKSPACE/handforge-reference"
+
+  review:
+    needs: [build, gates]
+    if: needs.gates.outputs.passed == 'true' && needs.gates.outputs.challenge != ''
+    runs-on: ubuntu-24.04
+    outputs:
+      review: ${{ steps.review.outputs.review }}
+      usage: ${{ steps.review.outputs.usage }}
+      passed: ${{ steps.review.outputs.passed }}
+    steps:
+      - name: Check out the gates (main)
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          path: tool
+          persist-credentials: false
+      - name: Check out the pull request
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: pr
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: handforge-bin
+          path: ${{ runner.temp }}/bin
+      - uses: ./tool/.github/actions/pipeline-tools
+        with:
+          bin-dir: ${{ runner.temp }}/bin
+          gate-tools: "false"
+          claude: "true"
+      - name: Review
+        id: review
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          ID: ${{ needs.gates.outputs.challenge }}
+          HF_OUT: ${{ runner.temp }}/review
+        run: |
+          [ -n "$ANTHROPIC_API_KEY" ] || unset ANTHROPIC_API_KEY
+          [ -n "$CLAUDE_CODE_OAUTH_TOKEN" ] || unset CLAUDE_CODE_OAUTH_TOKEN
+          handforge author plan --config tool/curriculum/pipeline.toml --json > "$RUNNER_TEMP/config.json"
+          export HF_REVIEW_MODEL="$(jq -r .config.review_model "$RUNNER_TEMP/config.json")"
+          export HF_EFFORT="$(jq -r .config.effort "$RUNNER_TEMP/config.json")"
+          export HF_MAX_TURNS="$(jq -r .config.max_turns "$RUNNER_TEMP/config.json")"
+          export HF_BUDGET_USD="$(jq -r .config.max_cost_usd "$RUNNER_TEMP/config.json")"
+          export HF_REPO="$GITHUB_WORKSPACE/pr"
+          verdict="$RUNNER_TEMP/verdict/verdict-$ID.json"
+          ok=false
+          bash tool/.github/scripts/pipeline.sh review "$ID" "$verdict" && ok=true
+          # The verdict's findings can quote content: only counts leave this job.
+          public="$(jq -c '{valid, verdict, challenge, scores, issues, blockers}' "$HF_OUT/$ID/review.json" 2>/dev/null \
+            || echo '{"valid":false,"verdict":"fail"}')"
+          {
+            echo "review=$public"
+            echo "usage=$(jq -cs . "$HF_OUT/$ID/usage.jsonl" 2>/dev/null || echo '[]')"
+            echo "passed=$ok"
+          } >> "$GITHUB_OUTPUT"
+          rm -rf "$RUNNER_TEMP/verdict" "$HF_OUT/$ID/private"
+
+  report:
+    needs: [classify, build, gates, review]
+    if: always() && needs.classify.outputs.content == 'true'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      pull-requests: write
+      issues: write
+      statuses: write
+    steps:
+      - name: Check out the gates (main)
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          path: tool
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        if: needs.build.result == 'success'
+        with:
+          name: handforge-bin
+          path: ${{ runner.temp }}/bin
+      - uses: ./tool/.github/actions/pipeline-tools
+        with:
+          source: ${{ needs.build.result != 'success' && 'tool' || '' }}
+          bin-dir: ${{ runner.temp }}/bin
+          gate-tools: "false"
+      - name: Write the gate table and the status
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          GATE: ${{ needs.gates.outputs.gate }}
+          GATE_PASSED: ${{ needs.gates.outputs.passed }}
+          REVIEW: ${{ needs.review.outputs.review }}
+          REVIEW_PASSED: ${{ needs.review.outputs.passed }}
+          USAGE: ${{ needs.review.outputs.usage }}
+          ID: ${{ needs.gates.outputs.challenge || needs.classify.outputs.challenge }}
+        run: |
+          dir="$RUNNER_TEMP/report"; mkdir -p "$dir"
+          args=(--challenge "${ID:-unknown}")
+          if [ -n "$GATE" ]; then printf '%s' "$GATE" > "$dir/gate.json"; args+=(--gate "$dir/gate.json"); fi
+          if [ -n "$REVIEW" ]; then printf '%s' "$REVIEW" > "$dir/review.json"; args+=(--review "$dir/review.json"); fi
+          if [ -n "$USAGE" ]; then printf '%s' "$USAGE" | jq -c '.[]' > "$dir/usage.jsonl"; args+=(--usage "$dir/usage.jsonl"); fi
+          needs_maintainer="$(jq -r '.needs_maintainer // false' "$dir/gate.json" 2>/dev/null || echo false)"
+          if [ "$GATE_PASSED" = true ] && [ "$REVIEW_PASSED" = true ] && [ "$needs_maintainer" != true ]; then
+            state=success; desc="every gate and the review pass"
+            args+=(--outcome "content-gates: every gate and the review pass; merging automatically.")
+          elif [ "$needs_maintainer" = true ]; then
+            state=failure; desc="changes outside the challenge need a maintainer"
+            args+=(--outcome "content-gates: changes outside the challenge; a maintainer must review this.")
+          elif [ "$GATE_PASSED" != true ]; then
+            state=failure; desc="a gate fails"
+            args+=(--outcome "content-gates: a gate fails.")
+          else
+            state=failure; desc="the review fails"
+            args+=(--outcome "content-gates: the review fails.")
+          fi
+          section="$(handforge author pr-body "${args[@]}")"
+          # Replace this workflow's section of the description, keeping the rest.
+          gh pr view "$PR" --json body --jq .body > "$dir/body.md"
+          python3 - "$dir/body.md" "$section" > "$dir/new.md" <<'PY'
+          import sys
+          path, section = sys.argv[1], sys.argv[2]
+          body = open(path).read()
+          start, end = "<!-- content-gates -->", "<!-- /content-gates -->"
+          block = f"{start}\n## content-gates\n\n{section.strip()}\n{end}"
+          if start in body and end in body:
+              head, rest = body.split(start, 1)
+              tail = rest.split(end, 1)[1]
+              body = head + block + tail
+          else:
+              body = body.rstrip() + "\n\n" + block + "\n"
+          print(body)
+          PY
+          gh pr edit "$PR" --body-file "$dir/new.md" > /dev/null
+          if [ "$needs_maintainer" = true ]; then
+            gh label create needs-maintainer --color b60205 --description "Changes outside the challenge; review by hand" --force > /dev/null
+            gh pr edit "$PR" --add-label needs-maintainer > /dev/null
+          fi
+          if [ "$state" != success ]; then
+            gh label create needs-attention --color d93f0b --description "The content pipeline could not finish this" --force > /dev/null
+            gh pr edit "$PR" --add-label needs-attention > /dev/null
+          fi
+          gh api "repos/$GITHUB_REPOSITORY/statuses/$HEAD_SHA" -f state="$state" -f context=content-gates \
+            -f description="$desc" -f target_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" > /dev/null
+          echo "content-gates: $state ($desc)"
+          [ "$state" = success ]
