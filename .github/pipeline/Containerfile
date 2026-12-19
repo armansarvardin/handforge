@@ -1,0 +1,67 @@
+# The content pipeline's container for runs on your own machine
+# (.github/scripts/pipeline-local.sh). It has what the CI runner has
+# (ubuntu-24.04 plus .github/actions/pipeline-tools): Rust, typst, Graphviz,
+# the Mermaid CLI, the oracle tools and a pinned Claude Code. Agent-written
+# code builds and runs in here, not on your machine, and the container gets
+# an AI credential but no GitHub credentials.
+#
+# Keep the versions in step with .github/actions/pipeline-tools/action.yml.
+FROM docker.io/library/ubuntu:24.04
+
+ARG TYPST_VERSION=0.15.1
+ARG CLAUDE_CODE_VERSION=2.1.353
+ARG MERMAID_CLI_VERSION=11
+ARG NODE_MAJOR=22
+
+ENV DEBIAN_FRONTEND=noninteractive \
+    RUSTUP_HOME=/usr/local/rustup \
+    CARGO_HOME=/usr/local/cargo \
+    PATH=/usr/local/cargo/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
+    PUPPETEER_CACHE_DIR=/opt/puppeteer \
+    HANDFORGE_MMDC="mmdc -p /opt/puppeteer.json"
+
+RUN apt-get update -q \
+    && apt-get install -y -q --no-install-recommends \
+      ca-certificates curl git jq xz-utils unzip build-essential pkg-config \
+      graphviz memcached gzip grep \
+      fonts-liberation libasound2t64 libatk-bridge2.0-0t64 libatk1.0-0t64 libcups2t64 \
+      libdrm2 libgbm1 libgtk-3-0t64 libnss3 libpango-1.0-0 libcairo2 libxcomposite1 \
+      libxdamage1 libxfixes3 libxkbcommon0 libxrandr2 \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN curl -fsSL https://sh.rustup.rs | sh -s -- -y -q --profile minimal --default-toolchain stable \
+      --component rustfmt --component clippy --no-modify-path \
+    && cargo --version
+
+RUN arch="$(uname -m)" \
+    && curl -fsSL "https://github.com/typst/typst/releases/download/v${TYPST_VERSION}/typst-${arch}-unknown-linux-musl.tar.xz" \
+      | tar -xJ -C /tmp \
+    && install -m 755 "/tmp/typst-${arch}-unknown-linux-musl/typst" /usr/local/bin/typst \
+    && rm -rf /tmp/typst-*
+
+# Node.js LTS from nodejs.org (Ubuntu's 18 is too old for the Mermaid CLI).
+RUN arch="$(uname -m | sed 's/x86_64/x64/; s/aarch64/arm64/')" \
+    && base="https://nodejs.org/dist/latest-v${NODE_MAJOR}.x" \
+    && curl -fsSL "$base/SHASUMS256.txt" -o /tmp/node.sums \
+    && file="$(grep -o "node-v[0-9.]*-linux-${arch}.tar.xz" /tmp/node.sums | head -n 1)" \
+    && curl -fsSL "$base/$file" -o "/tmp/$file" \
+    && (cd /tmp && grep " $file\$" node.sums | sha256sum -c -) \
+    && tar -xJ -C /usr/local --strip-components=1 -f "/tmp/$file" \
+    && rm -f /tmp/node.sums "/tmp/$file" \
+    && node --version
+
+RUN npm install -g --no-fund --no-audit \
+      "@anthropic-ai/claude-code@${CLAUDE_CODE_VERSION}" "@mermaid-js/mermaid-cli@${MERMAID_CLI_VERSION}" \
+    && echo '{"args":["--no-sandbox"]}' > /opt/puppeteer.json
+
+# The headless browser the Mermaid CLI drives, at the version its puppeteer
+# expects (a no-op when the npm install already fetched it).
+RUN cd /usr/local/lib/node_modules/@mermaid-js/mermaid-cli \
+    && npx --no-install puppeteer browsers install chrome-headless-shell \
+    && chmod -R a+rX /opt/puppeteer /opt/puppeteer.json
+
+# Smoke test: every tool the gates and the agent use.
+RUN printf 'graph TD\n  A --> B\n' > /tmp/smoke.mmd \
+    && mmdc -p /opt/puppeteer.json -i /tmp/smoke.mmd -o /tmp/smoke.svg \
+    && rm /tmp/smoke.* \
+    && typst --version && dot -V && memcached -V && jq --version && claude --version

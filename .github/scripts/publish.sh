@@ -86,7 +86,11 @@ publish_one() { # ID
   else
     pr_title="content: author $id — $title"
   fi
-  body="$(HF_OUT="$HF_OUT" bash "$here/pipeline.sh" summary "$id")"
+  if [ -f "$HF_OUT/$id/summary.md" ]; then
+    body="$(cat "$HF_OUT/$id/summary.md")"
+  else
+    body="$(HF_OUT="$HF_OUT" bash "$here/pipeline.sh" summary "$id")"
+  fi
   pr="$(gh pr list --head "$branch" --state open --json number --jq '.[0].number // empty')"
   if [ "$status" = passed ]; then
     if [ -n "$pr" ]; then

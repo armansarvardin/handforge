@@ -29,6 +29,7 @@ flowchart LR
 | `.github/scripts/pipeline.sh` | The driver: the authoring loop and the review. |
 | `.github/scripts/publish.sh` | Pushes branches, and opens or updates the pull request and issue. |
 | `.github/scripts/pipeline-fixture.sh`, `fake-claude.sh` | A throwaway fixture and a fake agent for tests and `fixture` dispatches. |
+| `.github/scripts/pipeline-local.sh`, `pipeline-container.sh`, `.github/pipeline/Containerfile` | Runs the authoring part on your own machine, in a container ([below](#running-it-on-your-machine)). |
 | `.agents/skills/handforge-author-challenge`, `handforge-review-challenge` | The agent instructions. |
 
 handforge commands used along the way: `author plan`, `author gate`, `author verify-review`, `author pr-body`, `author oracle --ready`, `author bundle`. See [authoring.md](authoring.md).
@@ -67,11 +68,11 @@ The pipeline needs the following. Create them yourself, because they are credent
    gh secret set REFERENCE_WRITE_KEY  -R <owner>/handforge < /tmp/hf-ref-write
    rm /tmp/hf-ref-read* /tmp/hf-ref-write*
    ```
-2. **A Claude credential**, as `ANTHROPIC_API_KEY` (billed to your Anthropic Console account) or `CLAUDE_CODE_OAUTH_TOKEN` (from `claude setup-token`, for subscription plans). If both are set, the API key wins.
+2. **An AI credential**, as `ANTHROPIC_API_KEY` (billed to your Anthropic Console account), `CLAUDE_CODE_OAUTH_TOKEN` (from `claude setup-token`, for subscription plans) or `OPENROUTER_API_KEY` (an [OpenRouter](https://openrouter.ai) key; Claude Code then talks to OpenRouter's Anthropic-compatible endpoint, and `claude-opus-5-5` becomes `anthropic/claude-opus-5.5`). An Anthropic credential wins over OpenRouter. `content-gates` needs it for the review even when you write challenges on your own machine.
    ```sh
-   gh secret set ANTHROPIC_API_KEY -R <owner>/handforge
+   gh secret set OPENROUTER_API_KEY -R <owner>/handforge
    ```
-3. **A bot token**, `CONTENT_BOT_TOKEN`: a fine-grained personal access token (or a GitHub App token) for this repository only, with *Contents*, *Pull requests* and *Issues* read and write. Events created with the default `GITHUB_TOKEN` don't start other workflows, so the pipeline's pull requests, its auto-merges and its tags need this token to start `ci` (and with it `content-gates`), `content-merged` and `content.yml`.
+3. **A bot token**, `CONTENT_BOT_TOKEN`, only for writing challenges in Actions: a fine-grained personal access token (or a GitHub App token) for this repository only, with *Contents*, *Pull requests* and *Issues* read and write. Events created with the default `GITHUB_TOKEN` don't start other workflows, so the pipeline's pull requests and auto-merges need this token to start `ci` (and with it `content-gates`) and `content-merged`. Runs on your machine use your own `gh` login instead, and `content-merged` starts `content.yml` itself.
    ```sh
    gh secret set CONTENT_BOT_TOKEN -R <owner>/handforge
    ```
@@ -100,6 +101,35 @@ Check with `gh secret list` (names only) and `gh api repos/<owner>/handforge/bra
   - `fixture_mode`, with `fixture`: the scenario. `good` and `review-fail` (the review sends the challenge back, then attempts run out), `broken-oracle` (attempts run out on the oracle gate), `cap` (the spending cap stops the run) and `blocked-harness` (the plan stops at an unsupported harness kind). The run passes when the scenario ends as it should.
 - **Catching up.** After each merge, `content-merged` starts another run while the plan is behind its target, so a fresh schedule fills up without waiting for Sundays.
 - **Revisions.** `handforge report <id> "<message>"` opens an issue labeled `content-issue`. When someone with write access applies that label, a revision run revises that ready challenge on `content/<id>-fix-<n>`, under the same gates, review and scope rules. On merge the issue is closed with a comment that names the new content version. Labels from users without write access start nothing: the workflow checks the actor's permission.
+
+## Running it on your machine
+
+`.github/scripts/pipeline-local.sh` does what `content-author` does, on your computer. It is useful when you have no AI credential in the repository's secrets, or want to watch a run. The loop and the gates are the same:
+
+- **A container.** The agent, the gates and the review run in a podman (or docker) container built from `.github/pipeline/Containerfile`. It has the same tools as the CI runner and a pinned Claude Code, so agent-written code builds and runs in there, not on your machine. The container gets the AI credential and fresh clones of both repositories, but no GitHub credentials and no reachable remotes.
+- **Publishing from clean clones.** Afterwards the written branches come out as git bundles. The script pushes them from fresh repositories with your own git login, and opens the pull requests and issues with your `gh` login. Nothing the agent touched runs with your credentials.
+- **No spoilers left behind.** The work directory holds reference solutions and transcripts, and is deleted at the end. Output shows ids, gate results and usage only.
+
+You need podman (or docker), and `gh` logged in with access to both repositories. Put the AI credential in `~/.config/handforge/pipeline.env`, readable only by you. Use an editor, so the key stays out of your shell history:
+
+```sh
+mkdir -p ~/.config/handforge && touch ~/.config/handforge/pipeline.env && chmod 600 ~/.config/handforge/pipeline.env
+"${EDITOR:-nano}" ~/.config/handforge/pipeline.env   # add: OPENROUTER_API_KEY=sk-or-...
+```
+
+The file may also set `HF_MODEL`, `HF_REVIEW_MODEL`, `HF_BUDGET_USD`, `HF_MAX_TURNS` and `HF_EFFORT`, which override `pipeline.toml`. Then:
+
+```sh
+.github/scripts/pipeline-local.sh --fixture            # the fake agent: no AI, no GitHub (scenarios as for fixture_mode)
+.github/scripts/pipeline-local.sh --check              # one tiny AI call: key, model, cost reporting, the key's credit limit
+.github/scripts/pipeline-local.sh                      # plan like the Sunday run, write, publish
+.github/scripts/pipeline-local.sh --manual --count 1   # or: --manual --id jq-lite, --revise jq-lite --issue 12
+.github/scripts/pipeline-local.sh --dry-run            # write and gate, publish nothing
+```
+
+The first run builds the container image, which takes a few minutes. Published pull requests go through `content-gates` and merge as usual, so the repository still needs an AI credential secret for the review. `content-merged` releases the merged content. It starts the next authoring run only when Actions can write challenges, and otherwise leaves a notice to run the script again.
+
+**Through OpenRouter, set a credit limit on the key** ([openrouter.ai/settings/keys](https://openrouter.ai/settings/keys)). `--max-budget-usd` and the run's cap rely on Claude Code's own cost count, and `--check` shows whether that works for your model. The key's limit is the hard stop.
 
 ## When something fails
 
@@ -141,6 +171,7 @@ The action's automation mode has the same effect with less control. The flags we
 - [Authentication](https://code.claude.com/docs/en/authentication.md): `ANTHROPIC_API_KEY` and `CLAUDE_CODE_OAUTH_TOKEN`
 - [Model configuration](https://code.claude.com/docs/en/model-config.md): models and effort levels
 - [GitHub Actions](https://code.claude.com/docs/en/github-actions.md) and the [action](https://github.com/anthropics/claude-code-action)
+- [OpenRouter: Claude Code integration](https://openrouter.ai/docs/guides/coding-agents/claude-code-integration): `ANTHROPIC_BASE_URL`, `ANTHROPIC_AUTH_TOKEN`, an empty `ANTHROPIC_API_KEY`, and the model ids
 - [Events that trigger workflows](https://docs.github.com/en/actions/writing-workflows/choosing-when-your-workflow-runs/events-that-trigger-workflows): `workflow_run`, and why `GITHUB_TOKEN` events start no workflows
 
 The Claude Code version is pinned in `.github/actions/pipeline-tools/action.yml`. Raise it deliberately.

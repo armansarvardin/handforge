@@ -162,12 +162,12 @@ jobs:
       - name: Check the secrets
         if: inputs.fixture != true
         env:
-          HAS_CLAUDE: ${{ secrets.ANTHROPIC_API_KEY != '' || secrets.CLAUDE_CODE_OAUTH_TOKEN != '' }}
+          HAS_CLAUDE: ${{ secrets.ANTHROPIC_API_KEY != '' || secrets.CLAUDE_CODE_OAUTH_TOKEN != '' || secrets.OPENROUTER_API_KEY != '' }}
           HAS_BOT: ${{ secrets.CONTENT_BOT_TOKEN != '' }}
           HAS_REF: ${{ secrets.REFERENCE_WRITE_KEY != '' }}
         run: |
           missing=()
-          [ "$HAS_CLAUDE" = true ] || missing+=("ANTHROPIC_API_KEY or CLAUDE_CODE_OAUTH_TOKEN")
+          [ "$HAS_CLAUDE" = true ] || missing+=("ANTHROPIC_API_KEY, CLAUDE_CODE_OAUTH_TOKEN or OPENROUTER_API_KEY")
           [ "$HAS_REF" = true ] || missing+=("REFERENCE_WRITE_KEY")
           [ "$DRY_RUN" = true ] || [ "$HAS_BOT" = true ] || missing+=("CONTENT_BOT_TOKEN")
           if [ ${#missing[@]} -gt 0 ]; then
@@ -217,10 +217,12 @@ jobs:
         env:
           ANTHROPIC_API_KEY: ${{ inputs.fixture != true && secrets.ANTHROPIC_API_KEY || '' }}
           CLAUDE_CODE_OAUTH_TOKEN: ${{ inputs.fixture != true && secrets.CLAUDE_CODE_OAUTH_TOKEN || '' }}
+          OPENROUTER_API_KEY: ${{ inputs.fixture != true && secrets.OPENROUTER_API_KEY || '' }}
           FAKE_CLAUDE_MODE: ${{ inputs.fixture_mode || 'good' }}
         run: |
           [ -n "$ANTHROPIC_API_KEY" ] || unset ANTHROPIC_API_KEY
           [ -n "$CLAUDE_CODE_OAUTH_TOKEN" ] || unset CLAUDE_CODE_OAUTH_TOKEN
+          [ -n "$OPENROUTER_API_KEY" ] || unset OPENROUTER_API_KEY
           bash handforge/.github/scripts/pipeline.sh run-plan "$HF_OUT/plan.json"
       - name: Push and open pull requests
         if: env.DRY_RUN != 'true'

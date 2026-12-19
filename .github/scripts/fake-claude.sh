@@ -43,6 +43,9 @@ first="${prompt%%[[:space:]]*}"
 rest="${prompt#* }"
 id="${rest%%[[:space:]]*}"
 case "$first" in
+  Reply) # pipeline.sh check
+    printf '{"type":"result","subtype":"success","is_error":false,"num_turns":1,"total_cost_usd":0.0012,"result":"OK","usage":{"input_tokens":12,"output_tokens":2}}\n'
+    ;;
   /handforge-author-challenge)
     track="${FAKE_TRACK:-systems}"
     dest="curriculum/$track/challenges/$id"

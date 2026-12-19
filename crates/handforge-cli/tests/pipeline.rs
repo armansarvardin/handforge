@@ -298,7 +298,7 @@ fn fake_gh(f: &Fixture) -> PathBuf {
     std::fs::write(
         &path,
         format!(
-            "#!/bin/sh\nprintf '%s\\0' \"$@\" >> '{log}'\nprintf '\\036' >> '{log}'\ncase \"$1 $2\" in\n  'pr list') [ -f '{state}' ] && cat '{state}' ;;\n  'pr create') echo 7 > '{state}'; echo https://github.com/o/r/pull/7 ;;\nesac\nexit 0\n",
+            "#!/bin/sh\nprintf '%s\\0' \"$@\" >> '{log}'\nprintf '\\036' >> '{log}'\ncase \"$1 $2\" in\n  'pr list') [ -f '{state}' ] && cat '{state}' ;;\n  'pr create') echo 7 > '{state}'; echo https://github.com/o/r/pull/7 ;;\n  'auth token') echo test-token ;;\nesac\nexit 0\n",
             log = log.display(),
             state = state.display()
         ),
@@ -463,4 +463,185 @@ fn an_unsupported_harness_blocks_the_plan_and_opens_one_issue() {
     );
     // Nothing is pushed and no pull request is opened.
     assert!(!calls.iter().any(|c| c[0] == "pr"), "{calls:?}");
+}
+
+/// `pipeline-local.sh` without a container (`HF_LOCAL_NO_CONTAINER=1`): the
+/// same host and container steps, with the tools on PATH.
+fn local_run(f: &Fixture, args: &[&str], extra: &[(&str, &str)]) -> Output {
+    let cache = f.dir.join("local-cache");
+    let mut c = Command::new("bash");
+    c.arg(script("pipeline-local.sh"))
+        .args(args)
+        .env("PATH", Fixture::path_env())
+        .env("HF_LOCAL_NO_CONTAINER", "1")
+        .env("HF_CACHE_DIR", &cache)
+        .env("HF_GATE_ARGS", "--local")
+        .env("CLAUDE_BIN", script("fake-claude.sh"))
+        .env("FAKE_CLAUDE_LOG", f.dir.join("claude.log"))
+        .env_remove("GITHUB_STEP_SUMMARY")
+        .env_remove("ANTHROPIC_API_KEY")
+        .env_remove("CLAUDE_CODE_OAUTH_TOKEN")
+        .env_remove("OPENROUTER_API_KEY")
+        .env_remove("HANDFORGE_MMDC");
+    for (k, v) in extra {
+        c.env(k, v);
+    }
+    c.output().unwrap()
+}
+
+fn work_dirs_left(f: &Fixture) -> usize {
+    std::fs::read_dir(f.dir.join("local-cache"))
+        .map(|d| {
+            d.filter_map(Result::ok)
+                .filter(|e| e.file_name().to_string_lossy().starts_with("work."))
+                .count()
+        })
+        .unwrap_or(0)
+}
+
+#[test]
+fn a_local_fixture_run_writes_the_challenge_and_leaves_nothing_behind() {
+    let f = Fixture::new();
+    let summary = f.dir.join("summary.md");
+    let out = local_run(
+        &f,
+        &["--fixture"],
+        &[("HF_SUMMARY_OUT", summary.to_str().unwrap())],
+    );
+    let t = text(&out);
+    assert!(out.status.success(), "{t}");
+    assert!(
+        t.contains("[local] toy-kv: passed after 1 attempt(s)"),
+        "{t}"
+    );
+    assert!(t.contains("dry run: nothing was pushed"), "{t}");
+    let s = std::fs::read_to_string(&summary).unwrap();
+    assert!(s.contains("| oracle | ✅ pass |"), "{s}");
+    assert!(!s.contains("fake issue"), "{s}");
+    // The work directory (references, transcripts) is gone.
+    assert_eq!(work_dirs_left(&f), 0);
+
+    let out = local_run(&f, &["--fixture", "broken-oracle"], &[]);
+    assert!(out.status.success(), "{}", text(&out));
+    assert!(
+        text(&out).contains("toy-kv: failed after 2 attempt(s)"),
+        "{}",
+        text(&out)
+    );
+    let out = local_run(&f, &["--fixture", "blocked-harness"], &[]);
+    assert!(out.status.success(), "{}", text(&out));
+    assert!(
+        text(&out).contains(
+            "would open or update the issue \"Content pipeline blocked: harness kind `udp` needed for week 1\""
+        ),
+        "{}",
+        text(&out)
+    );
+}
+
+#[test]
+fn a_local_run_publishes_from_clean_repositories() {
+    let f = Fixture::new();
+    let bin = fake_gh(&f);
+    let env = f.dir.join("pipeline.env");
+    std::fs::write(&env, "ANTHROPIC_API_KEY=test-only\n").unwrap();
+    use std::os::unix::fs::PermissionsExt;
+    std::fs::set_permissions(&env, std::fs::Permissions::from_mode(0o600)).unwrap();
+    let path = format!("{}:{}", bin.display(), Fixture::path_env());
+    let out = local_run(
+        &f,
+        &["--today", "2027-01-04"],
+        &[
+            ("PATH", &path),
+            ("HF_PIPELINE_ENV", env.to_str().unwrap()),
+            ("HF_GITHUB_REPO", "owner/handforge"),
+            ("HF_ORIGIN_URL", f.dir.join("origin.git").to_str().unwrap()),
+            (
+                "HF_REFERENCE_URL",
+                f.dir.join("reference.git").to_str().unwrap(),
+            ),
+            ("FAKE_PACKAGE", f.dir.join("package").to_str().unwrap()),
+            (
+                "FAKE_REFERENCE",
+                f.dir.join("reference-double").to_str().unwrap(),
+            ),
+        ],
+    );
+    let t = text(&out);
+    assert!(out.status.success(), "{t}");
+    assert!(
+        t.contains("[local] toy-kv: passed after 1 attempt(s)"),
+        "{t}"
+    );
+    assert!(t.contains("toy-kv: pull request #7"), "{t}");
+    // Both branches reached their remotes, through the bundles.
+    for bare in ["origin.git", "reference.git"] {
+        let o = Command::new("git")
+            .arg("-C")
+            .arg(f.dir.join(bare))
+            .args(["branch", "--list", "content/toy-kv"])
+            .output()
+            .unwrap();
+        assert!(
+            String::from_utf8_lossy(&o.stdout).contains("content/toy-kv"),
+            "{bare}"
+        );
+    }
+    let log = std::fs::read_to_string(f.dir.join("gh.log")).unwrap();
+    assert!(log.contains("pr\0create\0"), "{log}");
+    assert!(log.contains("--auto"), "{log}");
+    assert_eq!(work_dirs_left(&f), 0);
+}
+
+#[test]
+fn a_local_run_refuses_a_credential_file_others_can_read() {
+    let f = Fixture::new();
+    let env = f.dir.join("pipeline.env");
+    std::fs::write(&env, "ANTHROPIC_API_KEY=test-only\n").unwrap();
+    use std::os::unix::fs::PermissionsExt;
+    std::fs::set_permissions(&env, std::fs::Permissions::from_mode(0o644)).unwrap();
+    let out = local_run(
+        &f,
+        &["--check"],
+        &[("HF_PIPELINE_ENV", env.to_str().unwrap())],
+    );
+    assert!(!out.status.success());
+    assert!(
+        text(&out).contains("is readable by others (mode 644)"),
+        "{}",
+        text(&out)
+    );
+
+    std::fs::set_permissions(&env, std::fs::Permissions::from_mode(0o600)).unwrap();
+    let out = local_run(
+        &f,
+        &["--check"],
+        &[("HF_PIPELINE_ENV", env.to_str().unwrap())],
+    );
+    let t = text(&out);
+    assert!(out.status.success(), "{t}");
+    assert!(
+        t.contains("provider: anthropic, model: claude-opus-5-5"),
+        "{t}"
+    );
+    assert!(t.contains("check passed"), "{t}");
+    assert!(!t.contains("test-only"), "the key is never printed: {t}");
+}
+
+#[test]
+fn openrouter_model_ids() {
+    let out = Command::new("bash")
+        .arg("-c")
+        .arg(format!(
+            "source <(sed -n '/^model_id()/,/^}}/p' {}); HF_PROVIDER=openrouter; \
+             model_id claude-opus-5-5; model_id claude-opus-5; model_id anthropic/claude-sonnet-5.5; \
+             HF_PROVIDER=anthropic; model_id claude-opus-5-5",
+            script("pipeline.sh").display()
+        ))
+        .output()
+        .unwrap();
+    assert_eq!(
+        String::from_utf8_lossy(&out.stdout),
+        "anthropic/claude-opus-5.5\nanthropic/claude-opus-5\nanthropic/claude-sonnet-5.5\nclaude-opus-5-5\n"
+    );
 }

@@ -5,8 +5,10 @@ name: content
 # then installs it with `handforge update` in a clean HOME.
 # Any failing step publishes nothing.
 #
-# `workflow_dispatch` is a dry run: it runs every step except publishing and
-# uploads the bundle as a workflow artifact instead.
+# `workflow_dispatch` on a branch is a dry run: it runs every step except
+# publishing and uploads the bundle as a workflow artifact instead. A
+# dispatch on a `content-v*` tag publishes it; content-merged.yml starts
+# releases that way, because tags pushed with GITHUB_TOKEN start no workflow.
 #
 # Content releases are never marked "latest", so
 # releases/latest/download/... keeps pointing at the CLI binaries.

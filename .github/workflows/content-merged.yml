@@ -2,8 +2,9 @@ name: content-merged
 
 # After a content pipeline pull request is merged (design D20):
 # 1. merge the matching branch of the private reference repository,
-# 2. bump the content minor version and push the `content-v*` tag with the
-#    bot token, so content.yml publishes the release,
+# 2. bump the content minor version, push the `content-v*` tag and start
+#    content.yml on it (a tag pushed with GITHUB_TOKEN starts no workflow,
+#    but a dispatch does), so the release is published,
 # 3. close a revision's issue with a spoiler-free comment,
 # 4. start the next authoring run while the pipeline is behind its target.
 #
@@ -65,7 +66,7 @@ jobs:
     if: needs.find.outputs.pr != ''
     runs-on: ubuntu-24.04
     permissions:
-      contents: read
+      contents: write
       issues: write
       actions: write
     env:
@@ -80,10 +81,8 @@ jobs:
           persist-credentials: false
       - name: Check the secrets
         env:
-          HAS_BOT: ${{ secrets.CONTENT_BOT_TOKEN != '' }}
           HAS_REF: ${{ secrets.REFERENCE_WRITE_KEY != '' }}
         run: |
-          [ "$HAS_BOT" = true ] || { echo "::error::CONTENT_BOT_TOKEN is missing: the content tag can't trigger content.yml"; exit 1; }
           [ "$HAS_REF" = true ] || { echo "::error::REFERENCE_WRITE_KEY is missing: the reference branch can't be merged"; exit 1; }
       - name: Check out the reference repository
         uses: actions/checkout@v4
@@ -115,7 +114,8 @@ jobs:
       - name: Tag the content release
         id: tag
         env:
-          TOKEN: ${{ secrets.CONTENT_BOT_TOKEN }}
+          TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           latest="$(git tag -l 'content-v*' --sort=-v:refname | head -n 1)"
           v="${latest#content-v}"
@@ -127,7 +127,8 @@ jobs:
           git tag "$next" "$MERGE_SHA"
           git push -q "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "refs/tags/$next"
           echo "tag=$next" >> "$GITHUB_OUTPUT"
-          echo "pushed $next at $MERGE_SHA; content.yml publishes it"
+          gh workflow run content.yml --ref "$next"
+          echo "pushed $next at $MERGE_SHA and started content.yml on it"
       - name: Close the revision's issue
         if: contains(needs.find.outputs.branch, '-fix-')
         env:
@@ -146,12 +147,20 @@ jobs:
       - name: Start the next run while behind the target
         env:
           GH_TOKEN: ${{ github.token }}
+          # Authoring in Actions needs an AI credential and the bot token;
+          # without them the pipeline runs on a maintainer's machine
+          # (.github/scripts/pipeline-local.sh).
+          CI_AUTHORING: ${{ (secrets.ANTHROPIC_API_KEY != '' || secrets.CLAUDE_CODE_OAUTH_TOKEN != '' || secrets.OPENROUTER_API_KEY != '') && secrets.CONTENT_BOT_TOKEN != '' }}
         run: |
           handforge author plan --json > "$RUNNER_TEMP/plan.json"
           n="$(jq '.plan.challenges | length' "$RUNNER_TEMP/plan.json")"
           if [ "$(jq -r .enabled "$RUNNER_TEMP/plan.json")" = true ] && [ "$n" -gt 0 ]; then
-            gh workflow run content-author.yml --ref "${{ github.event.repository.default_branch }}"
-            echo "behind the target: started content-author for $n more challenge(s)"
+            if [ "$CI_AUTHORING" = true ]; then
+              gh workflow run content-author.yml --ref "${{ github.event.repository.default_branch }}"
+              echo "behind the target: started content-author for $n more challenge(s)"
+            else
+              echo "::notice::behind the target by $n challenge(s); run .github/scripts/pipeline-local.sh to write them"
+            fi
           else
             echo "on target: the next scheduled run continues"
           fi

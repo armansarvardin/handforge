@@ -18,7 +18,7 @@
 set -euo pipefail
 
 dir="${1:?usage: pipeline-fixture.sh DIR}"
-src="$(cd "$(dirname "$0")/../.." && pwd)"
+src="${HF_SRC:-$(cd "$(dirname "$0")/../.." && pwd)}"
 clean="$src/crates/handforge-content/tests/fixtures/clean-track"
 mkdir -p "$dir"
 dir="$(cd "$dir" && pwd)"

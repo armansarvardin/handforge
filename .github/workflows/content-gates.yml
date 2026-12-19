@@ -190,6 +190,7 @@ jobs:
       review: ${{ steps.review.outputs.review }}
       usage: ${{ steps.review.outputs.usage }}
       passed: ${{ steps.review.outputs.passed }}
+      missing: ${{ steps.review.outputs.missing }}
     steps:
       - name: Check out the gates (main)
         uses: actions/checkout@v4
@@ -218,11 +219,18 @@ jobs:
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           ID: ${{ needs.gates.outputs.challenge }}
           HF_OUT: ${{ runner.temp }}/review
         run: |
           [ -n "$ANTHROPIC_API_KEY" ] || unset ANTHROPIC_API_KEY
           [ -n "$CLAUDE_CODE_OAUTH_TOKEN" ] || unset CLAUDE_CODE_OAUTH_TOKEN
+          [ -n "$OPENROUTER_API_KEY" ] || unset OPENROUTER_API_KEY
+          if [ -z "${ANTHROPIC_API_KEY:-}${CLAUDE_CODE_OAUTH_TOKEN:-}${OPENROUTER_API_KEY:-}" ]; then
+            echo "::error::no AI credential for the review: set OPENROUTER_API_KEY, ANTHROPIC_API_KEY or CLAUDE_CODE_OAUTH_TOKEN (docs/content-pipeline.md)"
+            { echo 'review={"valid":false,"verdict":"fail"}'; echo "usage=[]"; echo "passed=false"; echo "missing=true"; } >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           handforge author plan --config tool/curriculum/pipeline.toml --json > "$RUNNER_TEMP/config.json"
           export HF_REVIEW_MODEL="$(jq -r .config.review_model "$RUNNER_TEMP/config.json")"
           export HF_EFFORT="$(jq -r .config.effort "$RUNNER_TEMP/config.json")"
@@ -278,6 +286,7 @@ jobs:
           GATE_PASSED: ${{ needs.gates.outputs.passed }}
           REVIEW: ${{ needs.review.outputs.review }}
           REVIEW_PASSED: ${{ needs.review.outputs.passed }}
+          REVIEW_MISSING: ${{ needs.review.outputs.missing }}
           USAGE: ${{ needs.review.outputs.usage }}
           ID: ${{ needs.gates.outputs.challenge || needs.classify.outputs.challenge }}
         run: |
@@ -296,6 +305,9 @@ jobs:
           elif [ "$GATE_PASSED" != true ]; then
             state=failure; desc="a gate fails"
             args+=(--outcome "content-gates: a gate fails.")
+          elif [ "$REVIEW_MISSING" = true ]; then
+            state=failure; desc="the review needs an AI credential in this repository's secrets"
+            args+=(--outcome "content-gates: the gates pass, but there is no AI credential for the review (docs/content-pipeline.md).")
           else
             state=failure; desc="the review fails"
             args+=(--outcome "content-gates: the review fails.")
