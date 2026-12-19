@@ -11,3 +11,4 @@ pub mod pipeline;
 pub mod render;
 pub mod review;
 pub mod scaffold;
+pub mod scope;

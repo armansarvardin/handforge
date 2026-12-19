@@ -1,6 +1,10 @@
 //! `handforge author …`: tools for curriculum authors.
 
+mod diagrams;
+mod gate;
+mod oracle;
 mod plan;
+mod starter;
 
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
@@ -24,6 +28,9 @@ pub fn run(cmd: AuthorCommand) -> Result<ExitCode> {
         AuthorCommand::Render(args) => render(args),
         AuthorCommand::Capabilities(args) => capabilities(args.json),
         AuthorCommand::Plan(args) => plan::run(args),
+        AuthorCommand::Oracle(args) => oracle::run(args),
+        AuthorCommand::Diagrams(args) => diagrams::run(args),
+        AuthorCommand::Gate(args) => gate::run(args),
     }
 }
 
@@ -311,4 +318,25 @@ fn capabilities(json: bool) -> Result<ExitCode> {
         }
     }
     Ok(ExitCode::SUCCESS)
+}
+
+/// The repository root of a track: the parent of `curriculum/`, else the git
+/// top level, else the current directory.
+fn repo_root_of(track_root: &Path) -> PathBuf {
+    let abs = std::path::absolute(track_root).unwrap_or_else(|_| track_root.to_path_buf());
+    if let Some(content) = abs.parent()
+        && content.file_name().is_some_and(|n| n == "curriculum")
+        && let Some(repo) = content.parent()
+    {
+        return repo.to_path_buf();
+    }
+    std::process::Command::new("git")
+        .arg("-C")
+        .arg(&abs)
+        .args(["rev-parse", "--show-toplevel"])
+        .output()
+        .ok()
+        .filter(|o| o.status.success())
+        .map(|o| PathBuf::from(String::from_utf8_lossy(&o.stdout).trim()))
+        .unwrap_or_else(|| std::env::current_dir().unwrap_or_default())
 }

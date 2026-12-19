@@ -11,7 +11,14 @@ $ handforge author new consistent-hashing     # scaffold a draft challenge with 
 $ handforge author lint curriculum/systems    # lint the whole track
 $ handforge author lint curriculum/systems --json
 $ handforge author render curriculum/systems  # brief.pdf and guide.pdf for each ready challenge (needs typst)
+$ handforge author diagrams curriculum/systems # render diagrams/*.mmd, *.dot and *.typ to the .svg next to them
+$ handforge author oracle http-server         # run the core checks against the declared oracle
+$ handforge author gate --local               # every gate of the content pipeline, on your working tree
+$ handforge author plan                       # which planned challenges the pipeline writes next
+$ handforge author capabilities               # the check-harness kinds this handforge can run
 ```
+
+`author diagrams` uses the Mermaid CLI (`mmdc`, or the command in `HANDFORGE_MMDC`, such as `npx -y @mermaid-js/mermaid-cli`), Graphviz `dot` and Typst. `--check` renders into a temporary directory to prove the sources compile, without touching the committed SVGs.
 
 `author render` writes `brief.pdf` and `guide.pdf` next to the Markdown of every ready challenge (or of the one challenge directory you pass), using `templates/typst/challenge.typ`. Hints and the review are never rendered to PDF. The PDFs are not committed: the content release workflow renders them before it builds the bundle. Pass `--out <dir>` to write them elsewhere, and `--deny-warnings` to fail on Typst warnings. Install [typst](https://github.com/typst/typst#installation) 0.15 or later.
 
@@ -43,8 +50,11 @@ challenges/<id>/
 ├── checks/<milestone>.toml
 ├── bench.toml            # optional performance workloads
 ├── diagrams/             # *.mmd / *.dot / *.typ sources and their committed *.svg renders
+├── fixtures/             # data files the checks copy into each case's directory
 └── starters/<language>/  # a compilable skeleton with placeholders only
 ```
+
+Nothing else belongs in a challenge directory. In particular, source code outside `starters/` fails the content pipeline's scope gate.
 
 The directory name must equal the manifest `id`, which is kebab-case. The track lists ids in `track.toml` and defines topic ids in `topics.toml`.
 
@@ -144,7 +154,28 @@ A `ready` challenge declares an oracle that proves its core checks are passable:
 - `{ kind = "external", command = "...", requires = ["redis-server"] }`: a widely available implementation of the same protocol or format, such as `redis-server`, `gzip` or `nginx`. This is preferred where one exists.
 - `{ kind = "reference" }`: a reference solution kept in the private `handforge-reference` repository, never in this one. Only maintainers and the content pipeline can read it.
 
-The content release pipeline runs every core check of every `ready` challenge against its oracle. A failing check blocks the release. Use `reference_for = ["m3"]` on an external oracle when some milestones need the reference solution instead.
+The content release pipeline runs every core check of every `ready` challenge against its oracle. A failing check blocks the release. Use `reference_for = ["m3"]` on an external oracle when some milestones need the reference solution instead; an entry can also name single cases (`"m3/evicts-oldest"`).
+
+`handforge author oracle <id>` runs the core checks against the oracle and prints milestone and case ids only. `--details` prints the full failure reports, which quote check content.
+
+- **External.** `command` replaces the solution's run command, and the case arguments follow it. `{fixtures}` is substituted. For server suites, an optional `server` command starts the server instead, with `{port}` substituted; the check file's `[server]` arguments are then ignored. Every executable in `requires` must be on `PATH`.
+- **Reference.** The reference solution lives at `<checkout>/<track id>/<challenge id>/` in the `handforge-reference` checkout. It is a project like a learner's repository, built and run with the manifest's `languages.rust` commands (or the first language) and held to the same dependency policy. The checkout is `--reference <dir>`, else `$HANDFORGE_REFERENCE`, else `../handforge-reference` next to this repository. Every file of a reference solution starts with a comment containing `HANDFORGE-REFERENCE`; the scope gate rejects any public file that contains the marker.
+
+## Content pipeline gates
+
+`handforge author gate [--base <ref>] [--local] [--challenge <id>] [--json]` runs the gates that decide whether an authoring change can merge. None of them uses AI.
+
+| Gate | Passes when |
+|---|---|
+| `scope` | The change touches only the directories of the challenges it writes and adds entries to `topics.toml`. The catalog fields (`id`, `title`, `difficulty`, `kind`, `arc`, `real_world_system`) are unchanged, the status becomes `ready`, and there are no reference-solution files. A change outside `curriculum/<track>/` also sets `needs_maintainer`. |
+| `harness` | This handforge supports every harness kind the challenge declares. |
+| `lint` | `author lint` reports 0 errors with the challenge linted as `ready`. |
+| `oracle` | Every core check passes against the declared oracle. |
+| `starter` | Every core milestone has at least one check that fails against the unmodified starter, and the starter builds. |
+| `render` | The diagram sources and the brief and guide PDFs render. |
+| `bundle` | A dry-run content bundle builds. |
+
+The base is the merge base of `--base` (default `origin/main`) and `HEAD`. With `--local`, uncommitted and untracked files count too, and a gate whose tool is missing (Typst, `mmdc`, `dot`) is skipped instead of failed. Each gate prints a spoiler-free summary (counts, ids and gate names), which is what pull request descriptions show, and a list of problems for the author. `--details` also prints the failing check reports.
 
 ## Spoiler etiquette
 

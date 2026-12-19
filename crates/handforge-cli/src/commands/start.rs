@@ -338,7 +338,7 @@ fn write_if_missing(path: &Path, text: &str) -> Result<bool> {
 
 /// Copies a starter tree, substituting `{{challenge}}` and `{{title}}` in text
 /// files. Never overwrites an existing file.
-fn copy_starter(from: &Path, to: &Path, id: &str, title: &str) -> Result<()> {
+pub(crate) fn copy_starter(from: &Path, to: &Path, id: &str, title: &str) -> Result<()> {
     for entry in fs::read_dir(from).with_context(|| format!("cannot read {}", from.display()))? {
         let entry = entry?;
         let src = entry.path();

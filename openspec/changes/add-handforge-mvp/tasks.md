@@ -123,7 +123,7 @@
 
 - [x] 13.1 Add the `harness` field (check-harness kinds needed) to manifests and catalog entries, lint unknown kinds, and implement `handforge author capabilities` to list the kinds this CLI supports. Verify with lint fixtures, and check that weeks 12, 20 and 43 declare `udp`, `browser` and `sim` respectively.
 - [x] 13.2 Implement `curriculum/pipeline.toml` parsing and validation, and `handforge author plan [--json]`: the target formula, track order, `max_per_run`, the manual-run override and the stop at a missing harness. It is pure and lives in `handforge-content`. Verify with unit tests for the scheduled-run, manual-run, on-target, behind-target, pipeline-disabled, invalid-configuration and UDP-harness-missing scenarios.
-- [ ] 13.3 Implement `handforge author gate [--base <ref>] [--local] [--json]`, which runs:
+- [x] 13.3 Implement `handforge author gate [--base <ref>] [--local] [--json]`, which runs:
   - the scope check: allowed paths, catalog-fixed fields, and no reference-solution files
   - lint at `ready`
   - the oracle, with the reference checked out at the matching branch
@@ -132,6 +132,7 @@
   - a dry-run bundle
 
   Verify with fixtures for the agent-changes-difficulty, agent-edits-a-lint-rule, reference-code-in-public-PR, checks-pass-against-the-starter and oracle-fails-a-check scenarios.
+  - Note: this also added `handforge author oracle <id>` (used by the gate and by group 14) and `handforge author diagrams [--check]` (which the `diagram/missing-render` lint message already referred to). Reference solutions live at `<checkout>/<track id>/<challenge id>/` and carry the `HANDFORGE-REFERENCE` marker.
 - [ ] 13.4 Write `docs/authoring-rubric.md` and `docs/review-verdict.schema.json`, and implement `handforge author verify-review <file>`. Verify with valid, failing and malformed verdict fixtures (the malformed-verdict scenario).
 - [ ] 13.5 Write the repository skills `.agents/skills/handforge-author-challenge/SKILL.md` and `.agents/skills/handforge-review-challenge/SKILL.md`, linked into `.claude/skills/`. Cover the procedure, file layout, gate loop, writing the reference in the private checkout, and the rule never to print content. Update root `llms.txt` and `AGENTS.md` with the pipeline's narrow exception for reference solutions. Verify by running the authoring skill locally on a throwaway fixture planned challenge, and confirming that `handforge author gate --local` passes and that nothing outside the allowed paths changed.
 

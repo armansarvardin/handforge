@@ -479,6 +479,65 @@ pub enum AuthorCommand {
     Capabilities(JsonArgs),
     /// Compute which planned challenges the content pipeline writes next.
     Plan(PlanArgs),
+    /// Run a challenge's core checks against its declared oracle.
+    Oracle(OracleArgs),
+    /// Render diagram sources (`.mmd`, `.dot`, `.typ`) to SVG.
+    Diagrams(DiagramsArgs),
+    /// Run the content pipeline's gates on an authoring change.
+    Gate(GateArgs),
+}
+
+#[derive(Debug, Args)]
+pub struct OracleArgs {
+    /// The challenge id.
+    pub id: String,
+    /// Track directory. Defaults like `author lint`.
+    #[arg(long, value_name = "DIR")]
+    pub track: Option<PathBuf>,
+    /// The `handforge-reference` checkout (default: `$HANDFORGE_REFERENCE`,
+    /// else `../handforge-reference` next to the repository).
+    #[arg(long, value_name = "DIR")]
+    pub reference: Option<PathBuf>,
+    /// Print the full failure reports. They quote check content.
+    #[arg(long)]
+    pub details: bool,
+    /// Print JSON.
+    #[arg(long)]
+    pub json: bool,
+}
+
+#[derive(Debug, Args)]
+pub struct DiagramsArgs {
+    /// Track directory or a challenge directory. Defaults like `author lint`.
+    pub path: Option<PathBuf>,
+    /// Render into a temporary directory to prove the sources compile,
+    /// without touching the committed SVGs.
+    #[arg(long)]
+    pub check: bool,
+}
+
+#[derive(Debug, Args)]
+pub struct GateArgs {
+    /// Compare against the merge base with this ref.
+    #[arg(long, value_name = "REF", default_value = "origin/main")]
+    pub base: String,
+    /// Include uncommitted and untracked changes, and skip gates whose tools
+    /// are missing (for the authoring agent's own loop).
+    #[arg(long)]
+    pub local: bool,
+    /// The change must write exactly this challenge.
+    #[arg(long, value_name = "ID")]
+    pub challenge: Option<String>,
+    /// The `handforge-reference` checkout (default: `$HANDFORGE_REFERENCE`,
+    /// else `../handforge-reference` next to the repository).
+    #[arg(long, value_name = "DIR")]
+    pub reference: Option<PathBuf>,
+    /// After the summary, print the failing check reports. They quote check content.
+    #[arg(long)]
+    pub details: bool,
+    /// Print JSON.
+    #[arg(long)]
+    pub json: bool,
 }
 
 #[derive(Debug, Args)]
